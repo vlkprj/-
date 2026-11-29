@@ -680,8 +680,9 @@ async function sendResetDay(day) {
 
     async function loadFeed(fresh) {
         const urls = [];
+        if (fresh === 'admin') urls.push(GAS_WEB_APP_URL + '?t=' + Date.now());
         if (CF_PROXY_URL) urls.push(CF_PROXY_URL + (fresh ? '?fresh=1&t=' + Date.now() : ''));
-        urls.push(GAS_WEB_APP_URL + '?t=' + Date.now());
+        if (fresh !== 'admin') urls.push(GAS_WEB_APP_URL + '?t=' + Date.now());
         let lastErr;
         for (let attempt = 0; attempt < 3; attempt++) {
             for (const u of urls) {
@@ -715,7 +716,7 @@ async function sendResetDay(day) {
             ok = !!(r && r.ok);
             if (!ok) alert('❌ Не збережено: ' + (ADMIN_ERR[r && r.error] || (r && r.error) || 'невідома помилка') + '\nПеревір графік і спробуй ще раз.');
         } catch (err) { alert('❌ Немає відповіді від сервера. Зміна могла не зберегтись, перевір графік.'); }
-        fetchData(true);
+        fetchData('admin');
         return ok;
     }
 
@@ -1650,8 +1651,16 @@ async function sendResetDay(day) {
         var items = [{ type: TYPE[SM.k], start: s, end: end }];
         var b = target();
         if (b && b.type === 'off' && (SM.k === 'off' || (SM.k === 'emg' && SM.m === 'eta')) && sm <= b.startMin && em < b.endMin) {
-            items.push({ type: 'restore', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
+            items.push({ type: 'cancel', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
         }
+        try {
+            var dd = dbDays[activeDates[SM.day]] || {}, oo = dd.overrides || [];
+            var sg = function (arr) { return JSON.stringify(arr.map(function (x) { return [x.type, x.startMin, x.endMin, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0]; })); };
+            var addo = items.map(function (it) { return { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) }; });
+            if (sg(buildDisplayIntervals(dd.intervals || [], oo)) === sg(buildDisplayIntervals(dd.intervals || [], oo.concat(addo)))) {
+                return alert('ℹ️ Ця правка нічого не змінить у таймлайні. Перевір вибраний режим і час: можливо, там уже так. Нічого не надіслано, сповіщень не буде.');
+            }
+        } catch (e) {}
         $s('statusModal').style.display = 'none';
         await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items }, 'Оновлюємо статус... ⚡');
     };
@@ -2202,7 +2211,8 @@ function onAppReady() {
 .rx-btn { display:inline-flex; align-items:center; justify-content:center; min-width:46px; height:46px; padding:0 10px; border-radius:23px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06); font-size:22px; color:#fff; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .rx-btn:disabled { cursor: default; }
 .rx-btn:active { transform:scale(.9); background:rgba(255,255,255,.14); }
-#rxBar .rx-btn { min-width:38px; height:38px; font-size:18px; padding:0 8px; }
+#rxBar { display:grid; grid-template-columns:repeat(7, 1fr); justify-items:center; }
+#rxBar .rx-btn { min-width:0; width:100%; max-width:46px; height:38px; font-size:18px; padding:0; }
 .rx-sym { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; border:2px solid; font-size:20px; font-weight:900; line-height:1; }
 .rx-fl { position:absolute; margin:-14px 0 0 -14px; font-size:28px; pointer-events:none; animation: rxUp 2.2s ease-out both; }
 @keyframes rxUp { 0% { opacity:0; transform: translate(0,0) scale(.5); } 12% { opacity:1; } 50% { transform: translate(var(--dx),-120px) scale(1.1); } 100% { opacity:0; transform: translate(calc(var(--dx)*-.6),-260px) scale(.9); } }
@@ -3612,7 +3622,7 @@ var CAT_CONFIG = {
 <script>
 (function () {
   var live = 0, rxBarEl = document.getElementById('rxBar'), BTN = [];
-  var B = ['<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" style="display:block"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="16.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>','<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" style="display:block"><circle cx="12" cy="12" r="10"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>','👍🏻','👎🏻','⁉️','🪫','🔦','⚡️','💡'];
+  var B = ['<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" style="display:block"><circle cx="12" cy="12" r="10"/><line x1="12" y1="7.5" x2="12" y2="16.5"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>','<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" style="display:block"><circle cx="12" cy="12" r="10"/><line x1="7.5" y1="12" x2="16.5" y2="12"/></svg>','👍🏻','👎🏻','⁉️','🪫','🔦','⚡️','💡','🤬','😢','🤩','🤞🏻','💁🏻'];
   var pool = {}, order = [], pi = 0, poolSlot = '';
   function curSlot() { return (window.voteSlot && window.voteSlot()) || ''; }
   var unT = null;
