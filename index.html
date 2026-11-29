@@ -821,6 +821,7 @@ async function sendResetDay(day) {
             let minuteMap = new Array(1440).fill('on');
             let baseMap = new Array(1440).fill('on');
             let modeMap = new Array(1440).fill('');
+            let holdMap = new Array(1440).fill(0);
 
             rawIntervals.forEach(int => {
                 let type = int.type || int.planType || 'off';
@@ -856,6 +857,7 @@ async function sendResetDay(day) {
                 overrides.forEach(ov => {
                     for (let i = ov.startMin; i < ov.endMin; i++) {
                         modeMap[i] = (ov.type === 'emergency' && ov.emgMode) ? ov.emgMode : '';
+                        holdMap[i] = ov.type === 'hold' ? 1 : 0;
                         if (ov.type === 'restore') minuteMap[i] = baseMap[i];
                         else if (ov.type === 'emergency') minuteMap[i] = 'emergency';
                         else if (ov.type === 'partial') minuteMap[i] = 'partial';
@@ -869,6 +871,7 @@ async function sendResetDay(day) {
             let current = null;
 
             function getMergeState(st, idx) {
+                if (st === 'on' && holdMap[idx]) return 'hold';
                 if (st === 'replaced_on') return 'on';
                 if (st === 'emergency') return 'emergency' + (modeMap[idx] || '');
                 return st;
@@ -900,7 +903,8 @@ async function sendResetDay(day) {
                     let isEmergencyBlock = (ms.indexOf('emergency') === 0);
                     let emgMode = isEmergencyBlock ? ms.slice(9) : '';
                     let isPartialBlock = (ms === 'partial');
-                    let finalType = isEmergencyBlock ? 'off' : ms;
+                    let isHold = (ms === 'hold');
+                    let finalType = isEmergencyBlock ? 'off' : (isHold ? 'on' : ms);
 
                     let origStartStr = null;
                     let origEndStr = null;
@@ -923,7 +927,7 @@ async function sendResetDay(day) {
                         }
                     }
 
-                    if (finalType === 'on') {
+                    if (finalType === 'on' && !isHold) {
                         let cancelStart = null;
                         for (let m = current.startMin; m <= current.endMin; m++) {
                             let isCanceledMinute = m < current.endMin && baseMap[m] === 'off' && minuteMap[m] === 'on';
@@ -957,6 +961,7 @@ async function sendResetDay(day) {
                         emgMode: emgMode,
                         emgOpen: isEmergencyBlock && !!emgMode && current.endMin === 1440,
                         isPartialBlock: isPartialBlock,
+                        isHold: isHold,
                         isModified: isMod,
                         origStartStr: origStartStr,
                         origEndStr: origEndStr,
@@ -1044,6 +1049,10 @@ async function sendResetDay(day) {
                                 style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; cursor: pointer;">
                             ✏️ Редагувати
                         </button>
+                        ${(int.type === 'off' && !isEmergency && !isPartial && !isPast) ? `<button onclick="holdOff(${dayIdx}, ${int.startMin}, ${int.endMin})" title="Світло є, але можливі зміни" aria-label="Світло є, можливі зміни"
+                                style="background: rgba(251,191,36,0.1); color: #fff; border: 1px solid rgba(251,191,36,0.35); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;">
+                            🪄💡
+                        </button>` : ''}
                     </div>`;
                 }
 
@@ -1074,7 +1083,12 @@ async function sendResetDay(day) {
                     } else if (isPartial) {
                         title = "Часткове відключення";
                         desc = `Діє з <b>${int.startStr}</b> до <b>${displayEnd}</b> (є не у всіх).`;
-                                        } else if (int.type === 'on') {
+                                        } else if (int.isHold) {
+                        title = "Можливі зміни";
+                        desc = hasOrig
+                            ? `За графіком тут відключення <b>${int.origStartStr}</b>–<b>${int.origEndStr}</b>, але світло є. Чи не почнеться воно пізніше, поки невідомо. Стежимо за ситуацією.`
+                            : `Світло є, але ситуація може змінитися. Стежимо.`;
+                    } else if (int.type === 'on') {
                         if (hasOrig) {
                             title = "Відключення скасовано";
                             desc = `Заплановане відключення з <b>${int.origStartStr}</b> до <b>${int.origEndStr}</b> скасовано. У цей час буде світло ⚡️`;
@@ -1089,7 +1103,7 @@ async function sendResetDay(day) {
                     modSuperscript = `<span onclick="showInfoAlert('${encodedHtml}')" style="display: inline-flex; align-items: center; margin-left: 6px; color: #888; cursor: pointer;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>`;
                 }
 
-                let canceledHtml = '';
+                let canceledHtml = int.isHold ? '<div class="hold-tag">можливі зміни</div>' : '';
 
                 html += `
                 <div class="${classes}">
@@ -1395,7 +1409,8 @@ async function sendResetDay(day) {
                         realState: realState,
                         isEmg: !!int.isEmergencyBlock,
                         emgMode: int.emgMode || '',
-                        emgOpen: !!int.emgOpen
+                        emgOpen: !!int.emgOpen,
+                        isHold: !!int.isHold
                     });
                 });
 
@@ -1437,7 +1452,8 @@ async function sendResetDay(day) {
 
             const isNoSched = !!window.noSchedule;
             let isPlaceholderDay = dbDays[activeDates[0]] && (!dbDays[activeDates[0]].intervals || dbDays[activeDates[0]].intervals.length === 0) && (!dbDays[activeDates[0]].overrides || dbDays[activeDates[0]].overrides.length === 0);
-            const mascotConfused = !isNoSched && !isPlaceholderDay && (curIsEmg || !!window.verifyInfo);
+            const holdNow = !isNoSched && !isPlaceholderDay && currentState === 'on' && !!(curInt && curInt.isHold);
+            const mascotConfused = !isNoSched && !isPlaceholderDay && (curIsEmg || !!window.verifyInfo || holdNow);
 
             if (isPlaceholderDay && !isNoSched) {
                 timerStatus.innerHTML = `${iconBulb} Немає даних`;
@@ -1472,7 +1488,10 @@ async function sendResetDay(day) {
 
             }
 
-            if (nextEventMinsAbs !== null) {
+            if (holdNow) {
+                timerLabel.textContent = 'Можливі зміни';
+                if (!timerDisplay.querySelector('.hold-dots')) timerDisplay.innerHTML = '<span class="hold-dots"><i></i><i></i><i></i></span>';
+            } else if (nextEventMinsAbs !== null) {
                 let diffMins = nextEventMinsAbs - currentMins - 1;
                 let diffSecs = 60 - currentSecs;
                 if (diffSecs === 60) { diffSecs = 0; diffMins++; }
@@ -1634,6 +1653,12 @@ async function sendResetDay(day) {
     };
 
     window.smReset = function () { sendResetDay(SM.day); };
+    window.holdOff = async function (day, sMin, eMin) {
+        if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates[day]) return;
+        var a = hm(sMin), z = eMin >= 1440 ? '24:00' : hm(eMin);
+        if (!confirm('Показати «Світло є, можливі зміни» замість відключення ' + a + '–' + z + '?\n\nУ таймері буде «Можливі зміни» з крапками, сповіщень не буде. Коли проміжок мине, таймер піде як зазвичай.')) return;
+        await adminCall({ action: 'add_override', date: activeDates[day], items: [{ type: 'hold', start: minsToStr(sMin), end: z }] }, 'Ставимо «можливі зміни»... 🪄');
+    };
 
     window.applyStatusPick = async function () {
         var s = $s('smStart').value, e = $s('smEnd').value, end;
@@ -1655,7 +1680,7 @@ async function sendResetDay(day) {
         }
         try {
             var dd = dbDays[activeDates[SM.day]] || {}, oo = dd.overrides || [];
-            var sg = function (arr) { return JSON.stringify(arr.map(function (x) { return [x.type, x.startMin, x.endMin, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0]; })); };
+            var sg = function (arr) { return JSON.stringify(arr.map(function (x) { return [x.type, x.startMin, x.endMin, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); };
             var addo = items.map(function (it) { return { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) }; });
             if (sg(buildDisplayIntervals(dd.intervals || [], oo)) === sg(buildDisplayIntervals(dd.intervals || [], oo.concat(addo)))) {
                 return alert('ℹ️ Ця правка нічого не змінить у таймлайні. Перевір вибраний режим і час: можливо, там уже так. Нічого не надіслано, сповіщень не буде.');
@@ -3690,6 +3715,12 @@ var CAT_CONFIG = {
 })();
 </script>
 <style>
+.hold-dots { display: inline-flex; gap: 10px; align-items: center; justify-content: center; height: 34px; vertical-align: middle; }
+.hold-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--c-yellow); opacity: .25; animation: holdDot 1.2s ease-in-out infinite; }
+.hold-dots i:nth-child(2) { animation-delay: .2s; }
+.hold-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes holdDot { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
+.hold-tag { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; color: var(--c-orange); border: 1px solid rgba(249,115,22,.4); border-radius: 6px; padding: 2px 7px; }
 #wxLayer { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 940; }
 .wx-frost { position: fixed; border-radius: 0 0 18px 18px; pointer-events: none; opacity: 0; overflow: hidden; transition: opacity 2.8s ease;
   background: radial-gradient(ellipse at 50% 58%, rgba(210,235,255,0) 26%, rgba(210,235,255,.26) 62%, rgba(235,248,255,.68) 100%);
