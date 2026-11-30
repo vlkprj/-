@@ -2567,8 +2567,11 @@ function onAppReady() {
         if (typeof gasCall !== 'function') { VT.ready = true; return; }
         gasCall({ action: 'vote_get' }).then(function (r) {
             VT.active = !!(r && r.ok && r.active);
-            if (r && r.ok && r.active && r.mine == null && !dismissed(r.slot)) { VT.st = r; waitAndShow(); }
+            if (r && r.ok && r.active && r.slot) VT.slotSeen = r.slot;
+            var willShow = !!(r && r.ok && r.active && r.mine == null && !dismissed(r.slot));
+            if (willShow) { VT.st = r; waitAndShow(); }
             VT.ready = true;
+            if (VT.active && !willShow && window.rxTeaser) window.rxTeaser();
         }).catch(function () { VT.ready = true; });
     };
 
@@ -2590,6 +2593,7 @@ function onAppReady() {
 
     window.voteKeep = function () { var c = $v('voteCard'); if (c && c.className.indexOf('show') >= 0) { clearTimeout(VT.hideT); VT.hideT = setTimeout(hideCard, 8000); } };
     window.voteSlot = function () { return VT.cmSlot || (VT.st && VT.st.slot) || ''; };
+    window.voteSlotAny = function () { return VT.cmSlot || (VT.st && VT.st.slot) || VT.slotSeen || ''; };
     $v('vcA').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcB').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcX').onclick = function () { if (VT.st) markDismissed(VT.st.slot); hideCard(); };
@@ -3751,6 +3755,29 @@ var CAT_CONFIG = {
     var cr = document.getElementById('voteCard').getBoundingClientRect();
     spawn(p.k, cr.left + cr.width * (.1 + Math.random() * .8), cr.top + 6);
   }
+  var teased = false;
+  window.rxTeaser = function () {
+    if (teased) return; teased = true;
+    var tries = 0, tm = setInterval(function () {
+      tries++;
+      var slot = window.voteSlotAny && window.voteSlotAny(), fab = document.getElementById('pl-fab');
+      if (tries > 20 || cardOpen()) { clearInterval(tm); return; }
+      if (!slot || !fab || fab.style.opacity !== '1' || document.hidden || typeof gasCall !== 'function') return;
+      clearInterval(tm);
+      gasCall({ action: 'react_get', slot: slot }).then(function (r) {
+        if (!r || !r.ok || r.active === false || r.stale) return;
+        var ev = (r.ev || []).filter(function (v) { return !v[2] && B[v[0]]; });
+        for (var i = ev.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ev[i]; ev[i] = ev[j]; ev[j] = t; }
+        ev.slice(0, 8).forEach(function (v, n) {
+          setTimeout(function () {
+            if (cardOpen() || document.hidden) return;
+            var rc = fab.getBoundingClientRect(); if (!rc.width) return;
+            spawn(v[0], rc.left + rc.width / 2 + (Math.random() * 14 - 7), rc.top + 8);
+          }, 500 + n * 450);
+        });
+      }).catch(function () {});
+    }, 600);
+  };
   window.rxSync = function () { var s = curSlot(); if (!s) return; lockFor(-1); poll(); };
   setInterval(poll, 7000); setInterval(stream, 750);
 
