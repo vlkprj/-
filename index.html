@@ -320,11 +320,43 @@
 
 <div id="toastInside" style="display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; background: #111; border: 1px solid #333; border-radius: 20px; padding: 15px 20px; width: max-content; max-width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.5); align-items: center; gap: 12px;">
     <div style="font-size: 22px; line-height: 1;">💬</div>
-    <div id="toastText" style="color: #f4f4f5; font-size: 14px; font-weight: 400; flex-grow: 1; line-height: 1.4; letter-spacing: 0.3px;"></div>
+    <div style="flex-grow: 1; min-width: 0;">
+        <div id="toastText" style="color: #f4f4f5; font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0.3px;"></div>
+        <div id="toastBy" style="display: none; margin-top: 6px; color: #a1a1aa; font-size: 12px; font-weight: 700;"></div>
+    </div>
     <div onclick="document.getElementById('toastInside').style.display='none'" style="color: #666; font-size: 26px; cursor: pointer; line-height: 1; padding-bottom: 2px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
 </div>
 
 <div id="app" style="display: none;">
+    <style>
+        #insBanner { display: none; margin: 12px 16px 0; }
+        .ins-card { position: relative; background: #111; border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 20px; padding: 16px 44px 16px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+        .ins-x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: #777; font-size: 26px; line-height: 1; cursor: pointer; }
+        .ins-hi { color: #e4e4e7; font-size: 15px; line-height: 1.5; }
+        .ins-hi b { color: #fff; }
+        .ins-mini { margin-top: 12px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 14px; padding: 12px; }
+        .ins-mini-t { font-size: 13px; font-weight: 900; color: #d8b4fe; margin-bottom: 8px; }
+        .ins-ta { display: block; width: 100%; box-sizing: border-box; min-height: 104px; resize: vertical; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; font-family: inherit; font-size: 16px; line-height: 1.5; margin-bottom: 10px; outline: none; }
+        .ins-ta:focus { border-color: rgba(168, 85, 247, 0.6); }
+        #insMsg { margin-top: 8px; font-size: 13px; color: #f0867d; }
+        #insThanks { color: #f4f4f5; font-size: 15px; line-height: 1.5; padding: 4px 0; }
+        #insThanks span.ins-again { display: inline-block; margin-top: 8px; color: #a1a1aa; font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: underline; }
+    </style>
+    <div id="insBanner">
+        <div class="ins-card">
+            <div class="ins-x" onclick="insClose()" aria-label="Закрити">&times;</div>
+            <div class="ins-hi" id="insHi"></div>
+            <div id="insFormBox">
+                <div class="ins-mini">
+                    <div class="ins-mini-t">❇️ Додати інформацію</div>
+                    <textarea id="insText" class="ins-ta" rows="4" maxlength="300" placeholder="Напишіть тут…"></textarea>
+                    <button id="insSend" class="gbtn" type="button" onclick="insSend()">Надіслати</button>
+                    <div id="insMsg"></div>
+                </div>
+            </div>
+            <div id="insThanks" style="display: none;"><div id="insThanksT"></div><span class="ins-again" onclick="insAgain()">Додати ще</span></div>
+        </div>
+    </div>
     <div class="sticky-header">
         <div class="header-top">
             <a href="https://t.me/valkyoperatyvno" target="_blank" class="branding" style="text-decoration: none; color: inherit;">
@@ -418,6 +450,57 @@
     const startParam = tg.initDataUnsafe?.start_param || '';
     const ADMIN_IDS = [174448777, 109310713, 8768831184];
     const isAdmin = ADMIN_IDS.includes(tg.initDataUnsafe?.user?.id);
+
+    // ===== ІНСАЙДЕРИ =====
+    // id або username (для тих, у кого ID прихований). Перевірка на сервері дублюється в GAS (INSIDERS).
+    const INSIDERS = [
+        { id: 5219307509, label: 'Сергій Д' },
+        { id: 5643928884, label: 'V.S' },
+        { id: 5353652200, label: 'Віта' },
+        { id: 829103550, label: 'Віталій' },
+        { id: 6426054056, label: 'Людмила' },
+        { username: 'ceyayce', label: 'Yaroslav' }
+    ];
+    const INSIDER_LABELS = INSIDERS.map(x => x.label);
+    const _tgUser = tg.initDataUnsafe?.user || {};
+    const insiderMe = INSIDERS.find(x => (x.id && x.id === _tgUser.id) || (x.username && _tgUser.username && x.username.toLowerCase() === String(_tgUser.username).toLowerCase())) || null;
+    const isInsider = !!insiderMe && !isAdmin;
+    function srcTail(src) { return src ? ' Інформація від <b style="color:#fff;">' + String(src).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</b>.' : ''; }
+
+    if (isInsider) {
+        (function () {
+            const $i = id => document.getElementById(id);
+            const nm = String(_tgUser.first_name || insiderMe.label);
+            $i('insHi').innerHTML = 'Вітаємо <b></b>. У вас спеціальний доступ до адмінки. Якщо маєте якусь інформацію про відключення, вона зʼявиться у додатку з вашим підписом. Просто напишіть в поле нижче:';
+            $i('insHi').querySelector('b').textContent = nm;
+            let busy = false, closed = false;
+            window.insApply = function (off) {
+                const revoked = (off || []).indexOf(insiderMe.label) >= 0;
+                $i('insBanner').style.display = (revoked || closed) ? 'none' : 'block';
+            };
+            window.insClose = function () { closed = true; $i('insBanner').style.display = 'none'; };
+            window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insText').focus(); };
+            window.insSend = async function () {
+                const txt = $i('insText').value.replace(/\s+/g, ' ').trim();
+                if (!txt || busy) { if (!txt) $i('insMsg').textContent = 'Напишіть хоч пару слів 🙂'; return; }
+                busy = true; $i('insMsg').textContent = ''; $i('insSend').textContent = '…';
+                try {
+                    const r = await gasCall({ action: 'insider_post', text: txt });
+                    if (r && r.ok) {
+                        $i('insText').value = '';
+                        $i('insFormBox').style.display = 'none'; $i('insHi').style.display = 'none';
+                        $i('insThanksT').textContent = nm + ', дякуємо вам ❤️ Інформація уже в додатку';
+                        $i('insThanks').style.display = 'block';
+                        fetchData('admin');
+                    } else {
+                        const map = { empty: 'Напишіть хоч пару слів 🙂', long: 'Занадто довго, максимум 300 символів', busy: 'Сервер зайнятий, спробуйте ще раз', forbidden: 'Немає доступу', auth: 'Відкрийте додаток заново' };
+                        $i('insMsg').textContent = map[r && r.error] || 'Не вийшло, спробуйте ще раз';
+                    }
+                } catch (e) { $i('insMsg').textContent = 'Немає звʼязку, спробуйте ще раз'; }
+                busy = false; $i('insSend').textContent = 'Надіслати';
+            };
+        })();
+    }
 
     const BIN_ID = '699b325fd0ea881f40cf7aaf';
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzOdh8XlJ-Thk-i8oKfMazc7Jvr5G_yIKGFuV2B9W7IGTpD_eQA77Bg52pJmpWh58XLEg/exec';
@@ -731,6 +814,7 @@ async function sendResetDay(day) {
         if (window.voltBubble) window.voltBubble(window.voltLast);
         if (window.wxCheck) window.wxCheck(result.wx);
         window.cmOff = !!result.cmOff;
+        if (window.insApply) window.insApply(result.insOff);
         window.noSchedFlag = !!(data && data.noSchedule);
         if (window.renderVerify) window.renderVerify();
 
@@ -778,6 +862,7 @@ async function sendResetDay(day) {
 
                 dbDays[activeDates[0]].overrides.unshift({
                     type: 'emergency',
+                    src: data.announcementBy || '',
                     startStr: sStr,
                     endStr: eStr,
                     startMin: timeToMins(sStr),
@@ -802,9 +887,15 @@ async function sendResetDay(day) {
         document.getElementById('loader').style.display = 'none';
         document.getElementById('app').style.display = 'block';
 
+        const annVisible = !!parsedAnnouncement;
         if (window.feedStale) { window.feedStale = false; if (!parsedAnnouncement) parsedAnnouncement = 'Немає звʼязку із сервером. Показано останній збережений графік'; }
         if (parsedAnnouncement) {
             document.getElementById('toastText').textContent = parsedAnnouncement;
+            {
+                const by = document.getElementById('toastBy');
+                if (annVisible && data.announcementBy) { by.textContent = '👤 Інсайд від: ' + data.announcementBy; by.style.display = 'block'; }
+                else { by.textContent = ''; by.style.display = 'none'; }
+            }
             document.getElementById('toastInside').style.display = 'flex';
             setTimeout(() => { document.getElementById('toastInside').style.display = 'none'; }, 9000);
         }
@@ -822,6 +913,7 @@ async function sendResetDay(day) {
             let baseMap = new Array(1440).fill('on');
             let modeMap = new Array(1440).fill('');
             let holdMap = new Array(1440).fill(0);
+            let srcMap = new Array(1440).fill('');
 
             rawIntervals.forEach(int => {
                 let type = int.type || int.planType || 'off';
@@ -858,6 +950,7 @@ async function sendResetDay(day) {
                     for (let i = ov.startMin; i < ov.endMin; i++) {
                         modeMap[i] = (ov.type === 'emergency' && ov.emgMode) ? ov.emgMode : '';
                         holdMap[i] = ov.type === 'hold' ? 1 : 0;
+                        srcMap[i] = ov.src || '';
                         if (ov.type === 'restore') minuteMap[i] = baseMap[i];
                         else if (ov.type === 'emergency') minuteMap[i] = 'emergency';
                         else if (ov.type === 'partial') minuteMap[i] = 'partial';
@@ -891,8 +984,10 @@ async function sendResetDay(day) {
                     let isMod = false;
                     let hasBaseOff = false;
                     let hasEmergency = false;
+                    let blockSrc = '';
 
                     for (let m = current.startMin; m < current.endMin; m++) {
+                        if (!blockSrc && srcMap[m]) blockSrc = srcMap[m];
                         if (baseMap[m] === 'off') hasBaseOff = true;
                         let effMinuteMap = minuteMap[m] === 'replaced_on' ? 'on' : minuteMap[m];
                         if (effMinuteMap !== baseMap[m]) isMod = true;
@@ -937,7 +1032,8 @@ async function sendResetDay(day) {
                                 canceledIntervals.push({
                                     startStr: minsToStr(cancelStart),
                                     endStr: minsToStr(m),
-                                    reason: 'canceled'
+                                    reason: 'canceled',
+                                    src: srcMap[cancelStart] || blockSrc
                                 });
                                 cancelStart = null;
                             }
@@ -948,7 +1044,8 @@ async function sendResetDay(day) {
                         canceledIntervals.push({
                             startStr: origStartStr,
                             endStr: origEndStr,
-                            reason: 'changed'
+                            reason: 'changed',
+                            src: blockSrc
                         });
                     }
 
@@ -963,6 +1060,7 @@ async function sendResetDay(day) {
                         isPartialBlock: isPartialBlock,
                         isHold: isHold,
                         isModified: isMod,
+                        src: blockSrc,
                         origStartStr: origStartStr,
                         origEndStr: origEndStr,
                         canceledIntervals: canceledIntervals
@@ -1098,6 +1196,7 @@ async function sendResetDay(day) {
                         }
                     }
 
+                    if (int.src) desc += `<div style="margin-top:10px; color:#a1a1aa; font-size:13px;">${srcTail(int.src).trim()}</div>`;
                     let encodedHtml = encodeURIComponent(`<div style="color:#888; font-size:12px; margin-bottom:8px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px;">${title}</div><div style="font-size:15px; color:#eee; font-weight:500;">${desc}</div>`).replace(/'/g, "%27");
 
                     modSuperscript = `<span onclick="showInfoAlert('${encodedHtml}')" style="display: inline-flex; align-items: center; margin-left: 6px; color: #888; cursor: pointer;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>`;
@@ -1146,12 +1245,12 @@ async function sendResetDay(day) {
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             <div style="color: #d4d4d8; font-size: 14px; line-height: 1.45;">Відключення <b style="color:#fff;">${ci.startStr}-${ci.endStr}</b> змінено на ${ci.newOpen
                                 ? `відключення з <b style="color: #fff;">${ci.newStart}</b> (час відновлення ${ci.newOpen === 'verify' ? 'уточнюємо' : 'невідомий'})`
-                                : `<b style="color: #fff;">${ci.newStart}-${ci.newEnd}</b>`}</div>
+                                : `<b style="color: #fff;">${ci.newStart}-${ci.newEnd}</b>`}.${srcTail(ci.src)}</div>
                         </div>`;
                     } else {
                         return `<div style="padding: 12px 0; display: flex; align-items: flex-start; gap: 12px;">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                            <div style="color: #d4d4d8; font-size: 14px; line-height: 1.45;">Відключення <b style="color:#fff;">${ci.startStr}-${ci.endStr}</b> було <b style="color: #22c55e;">скасовано</b></div>
+                            <div style="color: #d4d4d8; font-size: 14px; line-height: 1.45;">Відключення <b style="color:#fff;">${ci.startStr}-${ci.endStr}</b> було <b style="color: #22c55e;">скасовано</b>.${srcTail(ci.src)}</div>
                         </div>`;
                     }
                 }).join('<div style="height: 1px; background: rgba(255,255,255,0.08); margin: 0 4px;"></div>');
@@ -1572,6 +1671,7 @@ async function sendResetDay(day) {
 
         <div class="sm-row" id="smEndRow" style="display: none;"><span id="smEndLbl">До якого часу</span><input type="time" id="smEnd" class="sm-time"></div>
 
+        <div class="sm-row" style="margin-top: 14px;"><span>Джерело інформації</span><select id="smSrc" style="background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 14px; max-width: 55%;"><option value="">— немає —</option></select></div>
         <button class="gbtn" id="smApply" onclick="applyStatusPick()" style="margin-top: 18px;">Застосувати</button>
         <div style="color: #aaa; font-size: 13px; font-weight: 800; cursor: pointer; text-align: center; margin-top: 16px;" onclick="smReset()">🔄 Скинути всі ручні зміни за добу</div>
         <div style="color: #666; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; letter-spacing: 1px; text-align: center; margin-top: 16px;" onclick="document.getElementById('statusModal').style.display='none'">Закрити</div>
@@ -1674,6 +1774,7 @@ async function sendResetDay(day) {
         if (sm >= em) return alert('Час початку має бути раніше за час закінчення');
 
         var items = [{ type: TYPE[SM.k], start: s, end: end }];
+        var srcSel = $s('smSrc') ? $s('smSrc').value : '';
         var b = target();
         if (b && b.type === 'off' && (SM.k === 'off' || (SM.k === 'emg' && SM.m === 'eta')) && sm <= b.startMin && em < b.endMin) {
             items.push({ type: 'cancel', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
@@ -1686,9 +1787,12 @@ async function sendResetDay(day) {
                 return alert('ℹ️ Ця правка нічого не змінить у таймлайні. Перевір вибраний режим і час: можливо, там уже так. Нічого не надіслано, сповіщень не буде.');
             }
         } catch (e) {}
+        if (srcSel) items.forEach(function (it) { it.src = srcSel; });
         $s('statusModal').style.display = 'none';
+        if ($s('smSrc')) $s('smSrc').value = '';
         await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items }, 'Оновлюємо статус... ⚡');
     };
+    (function () { var sel = $s('smSrc'); if (!sel) return; INSIDER_LABELS.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); })();
 })();
 </script>
 
@@ -1879,6 +1983,10 @@ async function sendResetDay(day) {
         <div id="gText" style="white-space:pre-wrap; font-size:13px; color:#ccc; line-height:1.45; background:rgba(255,255,255,0.05); border-radius:12px; padding:12px; margin-bottom:12px;"></div>
         <button class="gbtn" id="gPub" onclick="genPublish()" disabled>🚀 Опублікувати в каналі</button>
         <div id="gStats" style="margin-top:18px; font-size:13px; color:#aaa; line-height:1.6;"></div>
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:13px; font-weight:900; color:#d8b4fe; margin-bottom:8px;">👤 Інсайдери</div>
+            <div id="gIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
+        </div>
     </div>
   </div>
 </div>
@@ -1963,8 +2071,21 @@ function gLoadLib() {
         s.onload = res; s.onerror = rej; document.head.appendChild(s);
     });
 }
+window.insList = [];
+function insRender() {
+    $g('gIns').innerHTML = window.insList.map((x, i) => `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0;"><span style="color:${x.on ? '#fff' : '#666'}; ${x.on ? '' : 'text-decoration:line-through;'}">${x.label}</span><button onclick="insToggle(${i})" style="background:${x.on ? 'rgba(239,68,68,0.12)' : 'rgba(34,197,94,0.12)'}; color:${x.on ? '#f87171' : '#4ade80'}; border:1px solid ${x.on ? 'rgba(239,68,68,0.35)' : 'rgba(34,197,94,0.35)'}; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer;">${x.on ? 'Вимкнути доступ' : 'Повернути'}</button></div>`).join('') || 'Список порожній';
+}
+async function insLoad() {
+    try { const r = await gasCall({ action: 'insider_list' }); if (r && r.ok) { window.insList = r.list; insRender(); } else $g('gIns').textContent = 'Не вдалося завантажити'; } catch (e) { $g('gIns').textContent = 'Не вдалося завантажити'; }
+}
+async function insToggle(i) {
+    const x = window.insList[i]; if (!x) return;
+    if (x.on && !confirm('Вимкнути спецдоступ для «' + x.label + '»?')) return;
+    try { const r = await gasCall({ action: 'insider_set', label: x.label, on: x.on ? 0 : 1 }); if (r && r.ok) { window.insList = r.list; insRender(); } else alert('❌ Не збережено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
+}
 async function openGen() {
     $g('genModal').style.display = 'flex';
+    insLoad();
     const days = window.allDays || {}, keys = Object.keys(days).sort((a, b) => (days[b].updatedAt || '').localeCompare(days[a].updatedAt || ''));
     $g('gChips').innerHTML = keys.map(k => `<div class="nchip" data-k="${k}" onclick="genRender('${k}')">${k}</div>`).join('') || '<div style="color:#888;font-size:13px;">Графіків ще немає</div>';
     if (keys.length) genRender(keys[0]);
@@ -2215,8 +2336,9 @@ function onAppReady() {
 .vc-volt-open.dis { border: 1px dashed rgba(255,255,255,.2); color: #777; background: none; animation: none; }
 .vc-volt-open.dis::after { display: none; }
 .vc-bub.volt { white-space: normal; text-align: center; border-color: rgba(251,191,36,.6); color: #fde68a; }
-#voltBub { position: fixed; left: 50%; max-width: min(300px, calc(100vw - 32px)); box-sizing: border-box; z-index: 900; padding: 8px 24px 8px 16px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; font-weight: 400; text-align: center; line-height: 1.3; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; -webkit-tap-highlight-color: transparent; }
+#voltBub { position: fixed; left: 50%; max-width: min(300px, calc(100vw - 32px)); box-sizing: border-box; z-index: 900; padding: 8px 24px 8px 34px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; font-weight: 400; text-align: center; line-height: 1.3; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; -webkit-tap-highlight-color: transparent; }
 #voltBub b { font-weight: 800; }
+#voltBub .vb-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 1; }
 #voltBub .vb-like { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; height: 24px; min-width: 24px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 12px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #voltBub .vb-like i { font-style: normal; line-height: 1; }
 #voltBub .vb-like i:empty { display: none; }
@@ -2422,9 +2544,9 @@ function onAppReady() {
         if (isAdmin && ts) {
             b.style.pointerEvents = 'auto';
             b.onclick = function () {
-                if (!confirm('Приховати коментар «' + text + '»?')) return;
+                if (!confirm('Приховати коментар «' + text + '»?' + (text.charAt(0) === '⚡' ? '' : '\n\nАвтор отримає мут на 24 год.'))) return;
                 var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
-                b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts });
+                b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут на 24 год', 2600); }).catch(function () {});
             };
         }
         h.appendChild(b); CM.live++;
@@ -2474,7 +2596,7 @@ function onAppReady() {
             var e = r && r.error;
             if (e === 'cool') { try { localStorage.setItem('vt_cm_t', String(Date.now() - (300 - ((r && r.wait) || 300)) * 1000)); } catch (x) {} }
             if (e === 'cool' || e === 'off' || (r && r.stale)) { $v('vcCmRow').style.display = 'none'; }
-            var map = { long: 'Максимум 40 символів', link: 'Без посилань і @', empty: 'Напиши щось', cool: 'Наступний коментар через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Коментарі вимкнені', novote: 'Спочатку проголосуй' };
+            var map = { long: 'Максимум 40 символів', link: 'Без посилань і @', empty: 'Напиши щось', cool: 'Наступний коментар через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Коментарі вимкнені', novote: 'Спочатку проголосуй', muted: '🚫 Ой, а у вас мут на 24 години. Ну ми ж попереджали, що треба бути чемним. Що ж, можливо, за цей час ви нарешті зрозумієте, що означає «бути чемним». Якщо простіше - не пишіть усякої хуйні. Гарного дня!' };
             $v('vcCmMsg').textContent = map[e] || (r && r.stale ? 'Опитування вже змінилося' : 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + (e || 'no response') + ']' : ''));
         }).catch(function (er) { VT.cmBusy = false; $v('vcCmSend').textContent = '➤'; $v('vcCmMsg').textContent = 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + ((er && er.message) || 'network') + ']' : ''); });
     }
@@ -2697,7 +2819,7 @@ function onAppReady() {
     $v('vmEdit').onclick = function () { vmStep(1); setTimeout(function () { try { $v('vmIn').focus(); $v('vmIn').select(); } catch (e) {} }, 60); };
     $v('vmClose').onclick = voltClose;
 
-    var VB = { ts: 0, el: null, t: null, used: false, live: false, pend: null, busy: false }, VB_MS = 60000, VB_MAX_AGE = 2700;
+    var VB = { ts: 0, el: null, t: null, used: false, live: false, pend: null, busy: false }, VB_MS = 25000, VB_MAX_AGE = 2700;
     function voltAgo(ts) {
         var m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
         return m < 1 ? 'щойно' : m + ' хв. тому';
@@ -2710,7 +2832,7 @@ function onAppReady() {
         if (!VB.el) return;
         VB.v = v;
         var liked = vbLiked(v.ts), n = Math.max(+v.lk || 0, liked ? 1 : 0);
-        VB.el.innerHTML = '<span class="vb-t"><b>Напруга:</b> ' + (+v.v) + ' В, ' + vbEsc(v.a) + ', ' + voltAgo(v.ts) + '</span>'
+        VB.el.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><b>Напруга:</b> ' + (+v.v) + ' В, ' + vbEsc(v.a) + ', ' + voltAgo(v.ts) + '</span>'
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (n > 0 ? n : '') + '</i></button>';
     }
     function vbLike() {
