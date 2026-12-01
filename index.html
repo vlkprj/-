@@ -328,35 +328,6 @@
 </div>
 
 <div id="app" style="display: none;">
-    <style>
-        #insBanner { display: none; margin: 12px 16px 0; }
-        .ins-card { position: relative; background: #111; border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 20px; padding: 16px 44px 16px 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
-        .ins-x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: #777; font-size: 26px; line-height: 1; cursor: pointer; }
-        .ins-hi { color: #e4e4e7; font-size: 15px; line-height: 1.5; }
-        .ins-hi b { color: #fff; }
-        .ins-mini { margin-top: 12px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 14px; padding: 12px; }
-        .ins-mini-t { font-size: 13px; font-weight: 900; color: #d8b4fe; margin-bottom: 8px; }
-        .ins-ta { display: block; width: 100%; box-sizing: border-box; min-height: 104px; resize: vertical; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; font-family: inherit; font-size: 16px; line-height: 1.5; margin-bottom: 10px; outline: none; }
-        .ins-ta:focus { border-color: rgba(168, 85, 247, 0.6); }
-        #insMsg { margin-top: 8px; font-size: 13px; color: #f0867d; }
-        #insThanks { color: #f4f4f5; font-size: 15px; line-height: 1.5; padding: 4px 0; }
-        #insThanks span.ins-again { display: inline-block; margin-top: 8px; color: #a1a1aa; font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: underline; }
-    </style>
-    <div id="insBanner">
-        <div class="ins-card">
-            <div class="ins-x" onclick="insClose()" aria-label="Закрити">&times;</div>
-            <div class="ins-hi" id="insHi"></div>
-            <div id="insFormBox">
-                <div class="ins-mini">
-                    <div class="ins-mini-t">❇️ Додати інформацію</div>
-                    <textarea id="insText" class="ins-ta" rows="4" maxlength="300" placeholder="Напишіть тут…"></textarea>
-                    <button id="insSend" class="gbtn" type="button" onclick="insSend()">Надіслати</button>
-                    <div id="insMsg"></div>
-                </div>
-            </div>
-            <div id="insThanks" style="display: none;"><div id="insThanksT"></div><span class="ins-again" onclick="insAgain()">Додати ще</span></div>
-        </div>
-    </div>
     <div class="sticky-header">
         <div class="header-top">
             <a href="https://t.me/valkyoperatyvno" target="_blank" class="branding" style="text-decoration: none; color: inherit;">
@@ -468,18 +439,59 @@
     function srcTail(src) { return src ? ' Інформація від <b style="color:#fff;">' + String(src).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</b>.' : ''; }
 
     if (isInsider) {
-        (function () {
+        document.addEventListener('DOMContentLoaded', function () {
             const $i = id => document.getElementById(id);
+            document.body.appendChild($i('insModal'));
             const nm = String(_tgUser.first_name || insiderMe.label);
+            const SEEN = 'ins_seen_v1';
+            let busy = false, revoked = false, ready = false, autoOpened = false, hintDone = false;
             $i('insHi').innerHTML = 'Вітаємо <b></b>. У вас спеціальний доступ до адмінки. Якщо маєте якусь інформацію про відключення, вона зʼявиться у додатку з вашим підписом. Просто напишіть в поле нижче:';
             $i('insHi').querySelector('b').textContent = nm;
-            let busy = false, closed = false;
-            window.insApply = function (off) {
-                const revoked = (off || []).indexOf(insiderMe.label) >= 0;
-                $i('insBanner').style.display = (revoked || closed) ? 'none' : 'block';
+            function seen() { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
+            function markSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) {} }
+
+            const fab = document.createElement('div');
+            fab.id = 'ins-fab'; fab.setAttribute('role', 'button'); fab.setAttribute('aria-label', 'Додати інформацію');
+            fab.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#facc15" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+            const hint = document.createElement('div');
+            hint.id = 'ins-hint'; hint.textContent = nm + ', тут Ви можете додати інформацію 👉🏻';
+            document.body.appendChild(fab); document.body.appendChild(hint);
+
+            function hideHint() { hint.style.opacity = '0'; fab.classList.remove('glow'); }
+            window.insOpen = function () {
+                hideHint(); markSeen();
+                $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insMsg').textContent = '';
+                $i('insModal').style.display = 'flex';
             };
-            window.insClose = function () { closed = true; $i('insBanner').style.display = 'none'; };
+            window.insClose = function () { $i('insModal').style.display = 'none'; };
             window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insText').focus(); };
+            fab.onclick = function () { hintDone = true; window.insOpen(); };
+            window.insApply = function (off) {
+                revoked = (off || []).indexOf(insiderMe.label) >= 0;
+                ready = true;
+                if (revoked) { $i('insModal').style.display = 'none'; return; }
+                if (!autoOpened && !seen()) { autoOpened = true; window.insOpen(); }
+            };
+
+            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
+            setInterval(function () {
+                const app = $i('app'), ch = $i('ch-fab'), pl = $i('pl-fab');
+                const blockedNow = MODALS.some(id => { const e = $i(id); return !!(e && e.style.display === 'flex'); });
+                const on = ready && !revoked && !!app && app.style.display !== 'none' && !blockedNow;
+                const bottom = 32 + (ch ? 68 : 0) + ((pl && pl.style.opacity === '1') ? 68 : 0);
+                fab.style.bottom = bottom + 'px';
+                hint.style.bottom = (bottom + 11) + 'px';
+                fab.style.opacity = on ? '1' : '0';
+                fab.style.pointerEvents = on ? 'auto' : 'none';
+                fab.style.transform = on ? 'scale(1)' : 'scale(.5)';
+                if (on && !hintDone) {
+                    hintDone = true;
+                    hint.style.opacity = '1'; fab.classList.add('glow');
+                    setTimeout(hideHint, 7000);
+                }
+                if (!on && hint.style.opacity === '1' && blockedNow) hideHint();
+            }, 400);
+
             window.insSend = async function () {
                 const txt = $i('insText').value.replace(/\s+/g, ' ').trim();
                 if (!txt || busy) { if (!txt) $i('insMsg').textContent = 'Напишіть хоч пару слів 🙂'; return; }
@@ -499,7 +511,8 @@
                 } catch (e) { $i('insMsg').textContent = 'Немає звʼязку, спробуйте ще раз'; }
                 busy = false; $i('insSend').textContent = 'Надіслати';
             };
-        })();
+            if (window.insFeed) window.insApply(window.insFeed.off);
+        });
     }
 
     const BIN_ID = '699b325fd0ea881f40cf7aaf';
@@ -814,6 +827,7 @@ async function sendResetDay(day) {
         if (window.voltBubble) window.voltBubble(window.voltLast);
         if (window.wxCheck) window.wxCheck(result.wx);
         window.cmOff = !!result.cmOff;
+        window.insFeed = { off: result.insOff };
         if (window.insApply) window.insApply(result.insOff);
         window.noSchedFlag = !!(data && data.noSchedule);
         if (window.renderVerify) window.renderVerify();
@@ -2434,6 +2448,41 @@ function onAppReady() {
     </div>
 </div>
 
+<style>
+#insModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.88); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10050; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.ins-card { position: relative; width: 100%; max-width: 400px; max-height: 94vh; overflow-y: auto; box-sizing: border-box; background: #111; border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 22px; padding: 20px 46px 18px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+.ins-x { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; color: #777; font-size: 28px; line-height: 1; cursor: pointer; }
+.ins-hi { color: #e4e4e7; font-size: 15px; line-height: 1.5; }
+.ins-hi b { color: #fff; }
+.ins-mini { margin-top: 14px; background: rgba(250, 204, 21, 0.06); border: 1px solid rgba(250, 204, 21, 0.25); border-radius: 14px; padding: 12px; }
+.ins-mini-t { font-size: 13px; font-weight: 900; color: #fde047; margin-bottom: 8px; }
+.ins-ta { display: block; width: 100%; box-sizing: border-box; min-height: 112px; resize: vertical; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; font-family: inherit; font-size: 16px; line-height: 1.5; margin-bottom: 10px; outline: none; }
+.ins-ta:focus { border-color: rgba(250, 204, 21, 0.6); }
+#insMsg { margin-top: 8px; font-size: 13px; color: #f0867d; }
+#insThanks { color: #f4f4f5; font-size: 15px; line-height: 1.5; padding: 4px 0; }
+#insThanks span.ins-again { display: inline-block; margin-top: 8px; color: #a1a1aa; font-size: 13px; font-weight: 800; cursor: pointer; text-decoration: underline; }
+#ins-fab { position: fixed; right: 24px; bottom: 32px; width: 56px; height: 56px; border-radius: 50%; display: flex; justify-content: center; align-items: center; background: rgba(30,30,30,.88); border: 1px solid rgba(250,204,21,.5); box-shadow: 0 0 14px rgba(250,204,21,.28), 0 12px 32px rgba(0,0,0,.5); z-index: 9996; cursor: pointer; opacity: 0; pointer-events: none; transform: scale(.5); transition: opacity .3s, transform .3s, bottom .3s; -webkit-tap-highlight-color: transparent; }
+#ins-fab svg { filter: drop-shadow(0 0 5px rgba(250,204,21,.9)); }
+#ins-fab.glow { animation: insGlow 1.6s ease-in-out infinite; }
+@keyframes insGlow { 0%, 100% { box-shadow: 0 0 10px rgba(250,204,21,.3), 0 12px 32px rgba(0,0,0,.5); border-color: rgba(250,204,21,.5); } 50% { box-shadow: 0 0 30px rgba(250,204,21,.85), 0 12px 32px rgba(0,0,0,.5); border-color: rgba(250,204,21,1); } }
+#ins-hint { position: fixed; right: 92px; max-width: min(230px, calc(100vw - 120px)); box-sizing: border-box; padding: 9px 14px; border-radius: 16px; background: rgba(20,20,20,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(250,204,21,.35); color: #fef9c3; font-size: 13px; font-weight: 700; line-height: 1.35; z-index: 9996; opacity: 0; pointer-events: none; transition: opacity .5s ease, bottom .3s; }
+</style>
+<div id="insModal">
+    <div class="ins-card">
+        <div class="ins-x" onclick="insClose()" aria-label="Закрити">&times;</div>
+        <div class="ins-hi" id="insHi"></div>
+        <div id="insFormBox">
+            <div class="ins-mini">
+                <div class="ins-mini-t">❇️ Додати інформацію</div>
+                <textarea id="insText" class="ins-ta" rows="4" maxlength="300" placeholder="Напишіть тут…"></textarea>
+                <button id="insSend" class="gbtn" type="button" onclick="insSend()">Надіслати</button>
+                <div id="insMsg"></div>
+            </div>
+        </div>
+        <div id="insThanks" style="display: none;"><div id="insThanksT"></div><span class="ins-again" onclick="insAgain()">Додати ще</span></div>
+    </div>
+</div>
+
 <div id="catToast"></div>
 <div id="emojiRain"></div>
 <div id="fxLayer"></div>
@@ -2508,7 +2557,7 @@ function onAppReady() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
         var promo = $v('notifPromo'); if (promo && promo.style.display === 'block') return true;
         var ch = $v('ch-mod'); if (ch && ch.style.opacity === '1') return true;
-        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal');
+        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal');
     }
     function waitAndShow() {
         clearInterval(VT.timer);
@@ -3057,7 +3106,7 @@ function onAppReady() {
 
     function ccModalOpen() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
         for (var i = 0; i < ids.length; i++) { var e = $v(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -3781,7 +3830,7 @@ var CAT_CONFIG = {
     }, 1000);
 
     function modalOpen() {
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
         for (var i = 0; i < ids.length; i++) { var e = $c(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
