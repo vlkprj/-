@@ -1156,7 +1156,7 @@ async function sendResetDay(day) {
                 } else if (int.type === 'off') {
                     badgeHtml = `<div class="badge-row"><div class="badge off"><span style="color:var(--c-red); display:flex;">${iconBan}</span> ВІДКЛЮЧЕННЯ</div></div>`;
                 } else if (int.type === 'on') {
-                    let lightText = (isPast && isToday) ? "СВІТЛО БУЛО" : (isFuture ? "СВІТЛО" : "СВІТЛО Є");
+                    let lightText = (int.isHold && isPast && isToday) ? "СВІТЛО БУЛО" : (isFuture ? "СВІТЛО" : "СВІТЛО Є");
                     badgeHtml = `<div class="badge-row"><div class="badge on">${iconLightningSVG} ${lightText}</div></div>`;
                 }
 
@@ -1248,7 +1248,9 @@ async function sendResetDay(day) {
                     modSuperscript = `<span onclick="showInfoAlert('${encodedHtml}')" style="display: inline-flex; align-items: center; margin-left: 6px; color: #888; cursor: pointer;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></span>`;
                 }
 
-                let canceledHtml = (int.isHold && !isPast) ? '<div class="hold-tag">можливі зміни</div>' : '';
+                let canceledHtml = '';
+                if (int.isHold && !isPast) canceledHtml = '<div class="hold-tag">можливі зміни</div>';
+                else if (int.isHold && isPast && int.origStartStr && int.origStartStr !== "Світло є") canceledHtml = '<div class="hold-tag hold-done">відключення скасовано</div>';
 
                 html += `
                 <div class="${classes}">
@@ -3438,7 +3440,7 @@ var CAT_CONFIG = {
     autoRainDelayMs: 1200,
 
     tap2Prefix: '💬 Всього без світла сьогодні: ',
-    tap2None: '💬 Сьогодні без відключень 🎉 (поки що)',
+    tap2None: '💬 Сьогодні без відключень 🎉',
     tap2NoData: '💬 Графіка на сьогодні ще нема',
     tap2NoSched: '💬 Графіків немає, світло є ☀️',
     tap2Ms: 3000,
@@ -4032,6 +4034,7 @@ var CAT_CONFIG = {
 .hold-dots i:nth-child(2) { animation-delay: .2s; }
 .hold-dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes holdDot { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
+.hold-tag.hold-done { color: #22c55e; border-color: rgba(34,197,94,.45); }
 .hold-tag { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 900; letter-spacing: .5px; text-transform: uppercase; color: var(--c-orange); border: 1px solid rgba(249,115,22,.4); border-radius: 6px; padding: 2px 7px; }
 #nChips .nchip { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 #wxLayer { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 940; }
