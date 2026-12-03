@@ -368,7 +368,7 @@
 <div class="app-footer">
 
     <div class="source-text" style="font-size: 13px; color: #888; margin-bottom: 25px; line-height: 1.4; padding: 0 10px;">
-        <b style="color: #aaa;">Джерело:</b> Харківобленерго, учасники чату Сергій Д., Віта, Yaroslav та інші інсайдери Валківського чатіку
+        <b style="color: #aaa;">Джерело:</b> Харківобленерго, учасники чату Сергій Д., Віта, Олександр, V.S, Yaroslav та інші інсайдери Валківського чатіку
     </div>
 
     <div class="footer-links">
@@ -380,6 +380,10 @@
     <div class="f-link" onclick="document.getElementById('queueModal').style.display='flex'" style="cursor: pointer;">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         Список черг
+    </div>
+    <div class="f-link" onclick="document.getElementById('faqModal').style.display='flex'" style="cursor: pointer;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        FAQ
     </div>
     <a href="https://t.me/share/url?url=t.me/valkyelectrifybot/electric&text=💡%20Актуальний%20графік%20відключень%20світла%20у%20Валках" class="f-link" target="_blank">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -488,7 +492,7 @@
                 if (!autoOpened && !seen()) { autoOpened = true; window.insOpen(); }
             };
 
-            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
+            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
             setInterval(function () {
                 const app = $i('app'), ch = $i('ch-fab'), pl = $i('pl-fab');
                 const blockedNow = MODALS.some(id => { const e = $i(id); return !!(e && e.style.display === 'flex'); });
@@ -648,8 +652,8 @@ allMascots.forEach(src => {
     img.src = src;
 });
 
-const MASCOT_EXTRA = { confused: './catconfusedvid.webp', haunt: './cathauntingvid.webp' };
-const mascotExtra = { confused: null, haunt: null };
+const MASCOT_EXTRA = { confused: './catconfusedvid.webp', haunt: './cathauntingvid.webp', flash: './catOFFflashlight.webp' };
+const mascotExtra = { confused: null, haunt: null, flash: null };
 const _probeCbs = {};
 let mascotBase = '', mascotSwapping = false;
 function probeExtra(kind, cb) {
@@ -671,7 +675,7 @@ function probeExtra(kind, cb) {
     } catch (e) { done(false); }
     setTimeout(() => done(false), 10000);
 }
-window.mascotProbeAll = () => { probeExtra('haunt'); probeExtra('confused'); };
+window.mascotProbeAll = () => { probeExtra('haunt'); probeExtra('confused'); probeExtra('flash'); };
 
 function showMascotSrc(base) {
     const img = document.getElementById('mascotImg'), loader = document.getElementById('mascotLoader');
@@ -717,11 +721,19 @@ window.mascotSwapTap = () => {
     if (mascotSwapping || window.catFxBusy || document.hidden) return false;
     const img = document.getElementById('mascotImg');
     if (!img || img.style.display === 'none' || !img.getAttribute('src')) return false;
-    const opts = [];
-    if (mascotExtra.haunt === true) opts.push('haunt');
-    if (mascotExtra.confused === true && currentMascotState !== 'confused') opts.push('confused');
-    if (!opts.length) return false;
-    const kind = opts[Math.floor(Math.random() * opts.length)];
+    const CFG = window.CAT_CONFIG || {};
+    const hauntP = 1 / (CFG.mascotHauntEvery || 50);
+    const slotP = (CFG.mascotSwapChance == null ? 0.35 : CFG.mascotSwapChance) * 0.6 / 2;
+    let kind = null;
+    if (mascotExtra.haunt === true && Math.random() < hauntP) kind = 'haunt';
+    else {
+        const cand = [];
+        if (mascotExtra.confused === true && currentMascotState !== 'confused') cand.push('confused');
+        if (mascotExtra.flash === true && currentMascotState === 'off' && !/flashlight/i.test(mascotBase)) cand.push('flash');
+        cand.sort(() => Math.random() - 0.5);
+        for (const c of cand) { if (Math.random() < slotP) { kind = c; break; } }
+    }
+    if (!kind) return false;
     const url = MASCOT_EXTRA[kind] + '?v=' + Date.now();
     const ms = (window.CAT_CONFIG && window.CAT_CONFIG.mascotSwapMs) || 3200;
     mascotSwapping = true;
@@ -1600,7 +1612,7 @@ async function sendResetDay(day) {
             const isNoSched = !!window.noSchedule;
             let isPlaceholderDay = dbDays[activeDates[0]] && (!dbDays[activeDates[0]].intervals || dbDays[activeDates[0]].intervals.length === 0) && (!dbDays[activeDates[0]].overrides || dbDays[activeDates[0]].overrides.length === 0);
             const holdNow = !isNoSched && !isPlaceholderDay && currentState === 'on' && !!(curInt && curInt.isHold);
-            const mascotConfused = !isNoSched && !isPlaceholderDay && (curIsEmg || !!window.verifyInfo);
+            const mascotConfused = !isNoSched && !isPlaceholderDay && (!!window.verifyInfo || manualMode === 'verify');
 
             if (isPlaceholderDay && !isNoSched) {
                 timerStatus.innerHTML = `${iconBulb} Немає даних`;
@@ -1927,6 +1939,60 @@ async function sendResetDay(day) {
     </div>
 </div>
 
+<div id="faqModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+    <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 450px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden;">
+        <div style="padding: 20px 20px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="margin: 0; font-weight: 900; font-size: 18px; color: var(--c-yellow); display: flex; align-items: center; gap: 8px;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                FAQ
+            </h3>
+            <div onclick="document.getElementById('faqModal').style.display='none'" style="color: #666; font-size: 32px; cursor: pointer; line-height: 1; padding: 0 5px; transition: 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
+        </div>
+        <div style="padding: 20px 20px 6px; overflow-y: auto; text-align: left;">
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🔌 Чому взагалі вимикають світло?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо росіяни розбили частину наших електростанцій, ТЕС, ТЕЦ і підстанцій. Ми втратили величезні потужності, які раніше виробляли електрику, і тепер її просто не вистачає на всіх.<br><br>Коли люди й підприємства споживають більше, ніж енергосистема може виробити та передати, виникає дефіцит. Якщо не обмежувати споживання, частота в мережі починає відхилятися від норми, автоматика може відключати обладнання, а ситуація здатна перерости у велику аварію, після якої відновлення може затягнутися надовго.<br><br>Тому доводиться вимикати споживачів по черзі. Не щоб над вами познущатись і в цей же час продати електроенергію в Європу, а щоб енергосистема взагалі продовжувала працювати.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">📋 Чому графік постійно змінюється?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо графік складають за ситуацією, яка є зараз, а не за прогнозом на весь день. Укренерго визначає, скільки навантаження треба зняти по області, а Харківобленерго розподіляє ці обмеження між чергами.<br><br>Сьогодні вистачає електрики на три черги, за годину ситуація погіршилася — треба вимикати чотири. Потім десь додали генерацію, збільшився імпорт або зменшилося споживання — частину обмежень скасували.<br><br>Тому години в графіку можуть пересувати, додавати відключення або взагалі скасовувати їх. Іноді той графік за день перекроюють стільки разів, що від початкового варіанта залишається хіба назва.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🤯 💸 Навіщо Україна продає електроенергію в Європу, якщо ми самі сидимо без світла?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Тут усе впирається у фізику дротів. Електрику не можна перелити зі Львова у Валки, як воду з однієї каністри в іншу. Для цього потрібні цілі лінії та підстанції з достатньою пропускною здатністю. А російські ракети добряче побили і електростанції, і мережі, якими електрика передається між регіонами.<br><br>Наприклад, удень на заході країни сонячні електростанції можуть виробляти більше електрики, ніж там потрібно саме в цей момент. Якщо передати цей надлишок в інші регіони фізично неможливо, його можна експортувати за кордон, якщо для цього є технічна можливість. Якщо ж передати його нікуди, доводиться обмежувати генерацію.<br><br>Просто накопичити електрику в мережі не можна. Виробництво й споживання мають постійно балансувати. Якщо електрики виробляється більше або менше, ніж споживається, частота в мережі відхиляється від норми й виникає загроза аварії.<br><br>Увечері, коли сонце сідає і споживання росте, ситуація міняється, і Україна сама імпортує електрику з Європи. Коли в країні виникає дефіцит і це загрожує роботі енергосистеми, експорт обмежують або зупиняють.<br><br>І ще одне: не плутайте продаж із транзитом. Транзит — це коли електрика однієї країни передається через мережі іншої до третьої країни. Вона може фізично рухатися українськими дротами, але це не означає, що Україна її продає.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🤨 Чому тоді вранці іноді світло вимикають, хоча споживання менше, а ввечері відключення іноді скасовують, хоча всі масово вмикають електроприлади?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо важливо не тільки те, скільки ми тягнемо з розеток, а й скільки електрики прямо зараз є в системі.<br><br>Зранку якийсь блок могли вивести в ремонт, імпорт просів, а споживання підскочило — на всіх не вистачило. Увечері запустили додаткову генерацію, збільшили імпорт або впало навантаження — баланс змінився, і частину обмежень зняли.<br><br>Вирішує не час на годиннику, а поточний баланс між тим, скільки електрики є і скільки її споживають.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🏘 Чому буває так, що у Валках є світло, а в селах поблизу — ні?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо електромережа не ділиться за межами населених пунктів. Валки й навколишні села можуть живитися від різних ліній і підстанцій, а отже, потрапляти в різні черги відключень. Тому в місті світло може бути, а в сусідньому селі — ні, або навпаки.<br><br>Валки й значна частина сіл громади станом на 2026 рік належать до групи 1.2. Але це не стосується абсолютно всіх населених пунктів і адрес, тому свою чергу краще перевіряти на офіційних ресурсах Харківобленерго.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">💡 У графіку написано 18:00. Чому досі немає світла?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо 18:00 у графіку — це запланований час завершення відключення, а не обіцянка, що рівно цієї секунди хтось клацне рубильником.<br><br>Диспетчер дивиться, чи витримає мережа додаткове навантаження. Якщо електрики все ще не вистачає, команду на включення можуть затримати. А ще підстанції треба перемикати. Десь це робиться автоматично, а десь потрібна робота бригади на місці.<br><br>Буває й таке, що після подачі напруги спрацьовує захист через несправність обладнання. Тоді електрикам доводиться розбиратися, у чому проблема, і відновлювати його роботу.<br><br>Тому запізнення на годину чи навіть більше цілком можливе.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⚠️ Що таке аварійні відключення і чим вони відрізняються від звичайних?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Звичайні погодинні відключення — це коли споживання планово обмежують за чергами. Аварійні — це коли в мережі стається різкий збій або виникає такий дефіцит електрики, що чекати наступного відключення за графіком уже просто неможливо.<br><br>Тоді диспетчер не дивиться ні на які таблички. Дає команду терміново зняти навантаження, і світло можуть прибрати цілим районам без попередження та незалежно від черги.<br><br>Скільки це триватиме? Поки не усунуть проблему й не з'явиться можливість безпечно повернути споживачів до мережі. Тут уже ніхто не скаже точну годину наперед.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⛓️‍💥 Чому світло зникає, навіть якщо за графіком відключень немає?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо графіки стосуються тільки планових відключень. Вони ніяк не захищають від звичайних поломок: десь вітер обірвав дріт, десь згорів трансформатор, пошкодився кабель або вибило захист на підстанції.<br><br>І знову ж таки: аварійні відключення не залежать від тих планових графіків, які публікує Харківобленерго.<br><br>У результаті кілька будинків, вулиця чи ціле село можуть залишитися без світла, хоча за графіком ніхто нічого вимикати не мав. Це локальна аварія, і її треба окремо знайти та полагодити. До погодинних відключень вона може взагалі не мати жодного стосунку.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⚡️ Яка напруга допустима? І що робити, якщо вона низька?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Стандартна напруга в наших розетках — 230 В, допустимий діапазон — 207–253 В. За стандартом, ці межі мають виконуватися для 95% десятихвилинних вимірювань протягом тижня.<br><br>Але давайте будемо реалістами: під час масових відключень, коли навантаження на мережу постійно змінюється, напруга може помітно просідати. І 170–190 В у наших умовах, на жаль, не рідкість.<br><br>Це не означає, що так має бути або що це безпечно для техніки. Просто зараз енергосистема працює в дуже важких умовах, і не кожне просідання можна миттєво виправити.<br><br>Якщо напруга впала до 170–190 В, краще тимчасово не вмикати потужні прилади: бойлер, обігрівач, пральну машину, електроплиту. Особливо обережно варто бути з холодильниками, насосами та іншою технікою з компресорами й електродвигунами.<br><br>Якщо світло сильно блимає, напруга постійно стрибає або техніка поводиться незвично, краще від'єднати її від мережі до стабілізації.<br><br>А для додаткового захисту техніки можна встановити реле напруги: воно автоматично відключить живлення, якщо напруга вийде за встановлені межі, і підключить його назад після стабілізації.</div>
+            </div>
+            <div style="margin-bottom: 18px;">
+                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🔌 Як діяти після відновлення електропостачання? Що краще не вмикати одразу?</div>
+                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Не треба в першу ж секунду після появи світла запускати вдома все підряд.<br><br>Після відновлення електропостачання тисячі людей одночасно вмикають бойлери, обігрівачі, чайники, пральні машини та іншу потужну техніку. Навантаження на мережі різко зростає, через що можуть просідати напруга й спрацьовувати захисна автоматика.<br><br>Дайте мережі 10–15 хвилин, а потім починайте вмикати техніку поступово, якщо напруга стабільна. Не запускайте одночасно бойлер, пральну машину, обігрівач і електрочайник. Користуйтеся потужними приладами по черзі, а не всім одразу.<br><br>Якщо світло блимає, напруга явно нестабільна або прилади поводяться дивно, краще поки не підключати чутливу й дорогу техніку.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div id="queueModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
     <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 450px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden;">
         <div style="padding: 20px 20px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
@@ -1937,14 +2003,14 @@ async function sendResetDay(day) {
             <div onclick="document.getElementById('queueModal').style.display='none'" style="color: #666; font-size: 32px; cursor: pointer; line-height: 1; padding: 0 5px; transition: 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
         </div>
         <div style="padding: 20px; overflow-y: auto; text-align: left;">
-            <div style="font-weight: 900; font-size: 20px; color: #fff; margin-bottom: 16px;">Валки — черга <span style="color: var(--c-yellow);">1.2</span></div>
+            <div style="font-weight: 800; font-size: 14px; color: #d4d4d8; margin-bottom: 14px;">Валки — черга <span style="color: var(--c-yellow);">1.2</span></div>
             <div style="display: flex; align-items: flex-start; gap: 10px; padding: 14px; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.25); border-radius: 12px; font-size: 13px; line-height: 1.45; color: #ccc;">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--c-yellow)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 <div>Зверніть увагу: в інших населених пунктах Валківської громади черги можуть відрізнятися.<br><b style="color: #fff;">Перевірте свою чергу самостійно.</b></div>
             </div>
             <div style="margin-top: 14px; font-size: 12px; color: #888; line-height: 1.45;">Ми працюємо над тим, щоб додати до додатка більше населених пунктів громади.</div>
             <div style="margin-top: 18px; text-align: center;">
-                <a href="https://oblenergo.kharkiv.ua/sites/default/files/pdf/%D0%90%D0%B4%D1%80%D0%B5%D1%81%D0%B8%20%D1%82%D0%B0%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%2026-27.pdf" target="_blank" rel="noopener" class="f-link" style="display: inline-flex; font-size: 12px; padding: 9px 16px; border-radius: 12px;">Відкрити список черг</a>
+                <a href="https://oblenergo.kharkiv.ua/sites/default/files/pdf/%D0%90%D0%B4%D1%80%D0%B5%D1%81%D0%B8%20%D1%82%D0%B0%20%D1%87%D0%B5%D1%80%D0%B3%D0%B8%2026-27.pdf" target="_blank" rel="noopener" class="f-link" style="display: inline-flex; font-size: 15px; font-weight: 800; color: #fff !important; padding: 14px 24px; border-radius: 14px;">Відкрити список черг</a>
             </div>
         </div>
     </div>
@@ -2615,7 +2681,7 @@ function onAppReady() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
         var promo = $v('notifPromo'); if (promo && promo.style.display === 'block') return true;
         var ch = $v('ch-mod'); if (ch && ch.style.opacity === '1') return true;
-        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal');
+        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal') || open('faqModal');
     }
     function waitAndShow() {
         clearInterval(VT.timer);
@@ -2645,15 +2711,41 @@ function onAppReady() {
         if (CM.i >= CM.list.length) CM.i = 0;
         if (!CM.on) cmStop();
     }
+    function cmChoose(text, done) {
+        var o = document.createElement('div');
+        o.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:10060;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);';
+        var c = document.createElement('div');
+        c.style.cssText = 'background:#111;border:1px solid #333;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);';
+        var q = document.createElement('div'); q.style.cssText = 'color:#d4d4d8;font-size:14px;line-height:1.4;margin-bottom:16px;word-break:break-word;'; q.textContent = '«' + text + '»';
+        var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;';
+        function btn(emoji, cap, mute) {
+            var b = document.createElement('button'); b.type = 'button';
+            b.style.cssText = 'flex:1;background:#1a1a1a;border:1px solid #333;border-radius:14px;padding:12px 6px;color:#fff;cursor:pointer;font-family:inherit;';
+            var e = document.createElement('div'); e.style.cssText = 'font-size:24px;line-height:1.1;'; e.textContent = emoji;
+            var t = document.createElement('div'); t.style.cssText = 'font-size:11px;color:#a1a1aa;margin-top:5px;font-weight:700;'; t.textContent = cap;
+            b.appendChild(e); b.appendChild(t);
+            b.onclick = function (ev) { ev.stopPropagation(); o.remove(); done(mute); };
+            return b;
+        }
+        row.appendChild(btn('🗑️🤐', 'видалити + мут 24 год', true));
+        row.appendChild(btn('🗑️', 'лише видалити', false));
+        var x = document.createElement('div'); x.textContent = 'Скасувати'; x.style.cssText = 'margin-top:14px;color:#71717a;font-size:13px;font-weight:700;cursor:pointer;';
+        x.onclick = function (ev) { ev.stopPropagation(); o.remove(); };
+        o.onclick = function (ev) { if (ev.target === o) o.remove(); };
+        c.appendChild(q); c.appendChild(row); c.appendChild(x); o.appendChild(c); document.body.appendChild(o);
+    }
     function cmPop(text, ts) {
         var h = $v('vcCm'); if (!h || CM_RM) return;
         var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (text.charAt(0) === '⚡') b.className += ' volt';
         if (isAdmin && ts) {
             b.style.pointerEvents = 'auto';
             b.onclick = function () {
-                if (!confirm('Приховати коментар «' + text + '»?' + (text.charAt(0) === '⚡' ? '' : '\n\nАвтор отримає мут на 24 год.'))) return;
-                var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
-                b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут на 24 год', 2600); }).catch(function () {});
+                function doDel(mute) {
+                    var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
+                    b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute ? 1 : 0 }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут на 24 год', 2600); }).catch(function () {});
+                }
+                if (text.charAt(0) === '⚡') { if (confirm('Приховати «' + text + '»?')) doDel(false); return; }
+                cmChoose(text, doDel);
             };
         }
         h.appendChild(b); CM.live++;
@@ -3180,7 +3272,7 @@ function onAppReady() {
 
     function ccModalOpen() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
         for (var i = 0; i < ids.length; i++) { var e = $v(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -3455,6 +3547,7 @@ var CAT_CONFIG = {
     tap9Ms: 1500,
 
     mascotSwapChance: 0.35,
+    mascotHauntEvery: 50,
     mascotSwapMs: 3200
 };
 </script>
@@ -3845,7 +3938,7 @@ var CAT_CONFIG = {
     function replayIfConfused() {
         var img = $c('mascotImg');
         if (!img || img.style.display === 'none' || !img.getAttribute('src')) return;
-        if (!/cat(haunting|confused)vid/.test(img.getAttribute('src') || '')) return;
+        if (!/cat(haunting|confused)vid|catonlight|catoffflashlight/i.test(img.getAttribute('src') || '')) return;
         var n = Date.now(); if (n - lastReplay < 700) return; lastReplay = n;
         img.src = img.src.split('?')[0] + '?v=' + n;
     }
@@ -3888,7 +3981,7 @@ var CAT_CONFIG = {
 
         try {
             if (window.mascotProbeAll) window.mascotProbeAll();
-            if (fire && Math.random() < (CFG.mascotSwapChance == null ? 0.35 : CFG.mascotSwapChance) && window.mascotSwapTap) window.mascotSwapTap();
+            if (window.mascotSwapTap) window.mascotSwapTap();
         } catch (e) {}
     });
 
@@ -3904,7 +3997,7 @@ var CAT_CONFIG = {
     }, 1000);
 
     function modalOpen() {
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
         for (var i = 0; i < ids.length; i++) { var e = $c(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -3931,7 +4024,7 @@ var CAT_CONFIG = {
   <div style="font-size:13px;color:#ccc;line-height:1.5;">
    <p style="margin:0 0 10px;">«Валки Світло • Графік» — не є офіційним ресурсом АТ «Харківобленерго», Валківської міської ради чи інших державних або комунальних установ.</p>
    <p style="margin:0 0 10px;">Ми не є представниками енергетичних компаній, не здійснюємо керування електромережею та не впливаємо на графіки й тривалість відключень.</p>
-   <p style="margin:0 0 10px;">Уся інформація в додатку публікується виключно з інформаційною метою на основі відкритих джерел та повідомлень учасників місцевої спільноти.</p>
+   <p style="margin:0 0 10px;">Уся інформація в додатку публікується виключно з інформаційною метою на основі відкритих джерел та повідомлень учасників місцевого чату.</p>
    <p style="margin:0;">Графіки, час відключень та інші дані можуть змінюватися, оновлюватися із затримкою або не відповідати фактичній ситуації. За офіційною інформацією та актуальними повідомленнями рекомендуємо звертатися до першоджерел.</p>
   </div>
  </div></div>
