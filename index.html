@@ -804,6 +804,7 @@ async function sendResetDay(day) {
     }
 
     async function loadFeed(fresh) {
+        if (!fresh && typeof isAdmin !== 'undefined' && isAdmin) fresh = 'admin';
         const urls = [];
         if (fresh === 'admin') urls.push(GAS_WEB_APP_URL + '?t=' + Date.now());
         if (CF_PROXY_URL) urls.push(CF_PROXY_URL + (fresh ? '?fresh=1&t=' + Date.now() : ''));
@@ -812,7 +813,7 @@ async function sendResetDay(day) {
         for (let attempt = 0; attempt < 3; attempt++) {
             for (const u of urls) {
                 try {
-                    const j = await fetchJson(u, attempt ? 15000 : 10000);
+                    const j = await fetchJson(u, attempt ? 15000 : 7000);
                     if (j && j.record) {
                         try { localStorage.setItem('feed_cache_v1', JSON.stringify({ t: Date.now(), j: j })); } catch (e) {}
                         return j;
@@ -853,7 +854,8 @@ async function sendResetDay(day) {
         window.verifyInfo = result.verify || null;
         window.crowdInfo = result.crowd || null;
         window.voltLast = result.volt || null;
-        if (window.voltBubble) window.voltBubble(window.voltLast);
+        window.voltList = result.voltAll || null;
+        if (window.voltBubble) window.voltBubble(window.voltLast, window.voltList);
         if (window.wxCheck) window.wxCheck(result.wx);
         window.cmOff = !!result.cmOff;
         window.insFeed = { off: result.insOff };
@@ -947,11 +949,17 @@ async function sendResetDay(day) {
                         sp.appendChild(document.createTextNode('від ' + data.announcementVia));
                         by.appendChild(sp);
                     }
-                    by.style.display = 'block';
+                    {
+                        const lab = document.createElement('span'); lab.style.minWidth = '0';
+                        while (by.firstChild) lab.appendChild(by.firstChild);
+                        by.appendChild(lab);
+                        if (data.announcementTs && window.annLikeBtn) by.appendChild(window.annLikeBtn(data.announcementTs, +result.insLk || 0));
+                        by.style.display = 'flex'; by.style.alignItems = 'center'; by.style.justifyContent = 'space-between'; by.style.gap = '10px';
+                    }
                 } else { by.style.display = 'none'; }
             }
             document.getElementById('toastInside').style.display = 'flex';
-            setTimeout(() => { document.getElementById('toastInside').style.display = 'none'; }, 9000);
+            setTimeout(() => { document.getElementById('toastInside').style.display = 'none'; }, 12000);
         }
 
         startTimerAndRender();
@@ -1261,7 +1269,7 @@ async function sendResetDay(day) {
                 }
 
                 let canceledHtml = '';
-                if (int.isHold && !isPast) canceledHtml = '<div class="hold-tag">можливі зміни</div>';
+                if (int.isHold && !isPast) canceledHtml = (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin" role="button" onclick="event.stopPropagation(); holdClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag">можливі зміни</div>';
                 else if (int.isHold && isPast && int.origStartStr && int.origStartStr !== "Світло є") canceledHtml = '<div class="hold-tag hold-done">відключення скасовано</div>';
 
                 html += `
@@ -1820,6 +1828,13 @@ async function sendResetDay(day) {
         await adminCall({ action: 'add_override', date: activeDates[day], items: [{ type: 'hold', start: minsToStr(sMin), end: z }] }, 'Ставимо «можливі зміни»... 🪄');
     };
 
+    window.holdClear = async function (day, sMin, eMin) {
+        if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates[day]) return;
+        var z = eMin >= 1440 ? '24:00' : hm(eMin);
+        if (!confirm('Прибрати бейдж «Можливі зміни» (' + hm(sMin) + '–' + z + ')?\n\nСвітло лишається, таймер піде як зазвичай. Якщо тут було заплановане відключення, воно буде позначене як «Відключення скасовано». Сповіщень не буде.')) return;
+        await adminCall({ action: 'remove_hold', date: activeDates[day], start: minsToStr(sMin), end: z }, 'Прибираємо бейдж... 🧽');
+    };
+
     window.holdOn = async function (day, sMin, eMin) {
         if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates[day]) return;
         var nm = new Date().getHours() * 60 + new Date().getMinutes();
@@ -1940,7 +1955,7 @@ async function sendResetDay(day) {
 </div>
 
 <div id="faqModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
-    <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 450px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden;">
+    <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 480px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden;">
         <div style="padding: 20px 20px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
             <h3 style="margin: 0; font-weight: 900; font-size: 18px; color: var(--c-yellow); display: flex; align-items: center; gap: 8px;">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -1948,50 +1963,29 @@ async function sendResetDay(day) {
             </h3>
             <div onclick="document.getElementById('faqModal').style.display='none'" style="color: #666; font-size: 32px; cursor: pointer; line-height: 1; padding: 0 5px; transition: 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
         </div>
-        <div style="padding: 20px 20px 6px; overflow-y: auto; text-align: left;">
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🔌 Чому взагалі вимикають світло?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо росіяни розбили частину наших електростанцій, ТЕС, ТЕЦ і підстанцій. Ми втратили величезні потужності, які раніше виробляли електрику, і тепер її просто не вистачає на всіх.<br><br>Коли люди й підприємства споживають більше, ніж енергосистема може виробити та передати, виникає дефіцит. Якщо не обмежувати споживання, частота в мережі починає відхилятися від норми, автоматика може відключати обладнання, а ситуація здатна перерости у велику аварію, після якої відновлення може затягнутися надовго.<br><br>Тому доводиться вимикати споживачів по черзі. Не щоб над вами познущатись і в цей же час продати електроенергію в Європу, а щоб енергосистема взагалі продовжувала працювати.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">📋 Чому графік постійно змінюється?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо графік складають за ситуацією, яка є зараз, а не за прогнозом на весь день. Укренерго визначає, скільки навантаження треба зняти по області, а Харківобленерго розподіляє ці обмеження між чергами.<br><br>Сьогодні вистачає електрики на три черги, за годину ситуація погіршилася — треба вимикати чотири. Потім десь додали генерацію, збільшився імпорт або зменшилося споживання — частину обмежень скасували.<br><br>Тому години в графіку можуть пересувати, додавати відключення або взагалі скасовувати їх. Іноді той графік за день перекроюють стільки разів, що від початкового варіанта залишається хіба назва.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🤯 💸 Навіщо Україна продає електроенергію в Європу, якщо ми самі сидимо без світла?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Тут усе впирається у фізику дротів. Електрику не можна перелити зі Львова у Валки, як воду з однієї каністри в іншу. Для цього потрібні цілі лінії та підстанції з достатньою пропускною здатністю. А російські ракети добряче побили і електростанції, і мережі, якими електрика передається між регіонами.<br><br>Наприклад, удень на заході країни сонячні електростанції можуть виробляти більше електрики, ніж там потрібно саме в цей момент. Якщо передати цей надлишок в інші регіони фізично неможливо, його можна експортувати за кордон, якщо для цього є технічна можливість. Якщо ж передати його нікуди, доводиться обмежувати генерацію.<br><br>Просто накопичити електрику в мережі не можна. Виробництво й споживання мають постійно балансувати. Якщо електрики виробляється більше або менше, ніж споживається, частота в мережі відхиляється від норми й виникає загроза аварії.<br><br>Увечері, коли сонце сідає і споживання росте, ситуація міняється, і Україна сама імпортує електрику з Європи. Коли в країні виникає дефіцит і це загрожує роботі енергосистеми, експорт обмежують або зупиняють.<br><br>І ще одне: не плутайте продаж із транзитом. Транзит — це коли електрика однієї країни передається через мережі іншої до третьої країни. Вона може фізично рухатися українськими дротами, але це не означає, що Україна її продає.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🤨 Чому тоді вранці іноді світло вимикають, хоча споживання менше, а ввечері відключення іноді скасовують, хоча всі масово вмикають електроприлади?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо важливо не тільки те, скільки ми тягнемо з розеток, а й скільки електрики прямо зараз є в системі.<br><br>Зранку якийсь блок могли вивести в ремонт, імпорт просів, а споживання підскочило — на всіх не вистачило. Увечері запустили додаткову генерацію, збільшили імпорт або впало навантаження — баланс змінився, і частину обмежень зняли.<br><br>Вирішує не час на годиннику, а поточний баланс між тим, скільки електрики є і скільки її споживають.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🏘 Чому буває так, що у Валках є світло, а в селах поблизу — ні?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо електромережа не ділиться за межами населених пунктів. Валки й навколишні села можуть живитися від різних ліній і підстанцій, а отже, потрапляти в різні черги відключень. Тому в місті світло може бути, а в сусідньому селі — ні, або навпаки.<br><br>Валки й значна частина сіл громади станом на 2026 рік належать до групи 1.2. Але це не стосується абсолютно всіх населених пунктів і адрес, тому свою чергу краще перевіряти на офіційних ресурсах Харківобленерго.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">💡 У графіку написано 18:00. Чому досі немає світла?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо 18:00 у графіку — це запланований час завершення відключення, а не обіцянка, що рівно цієї секунди хтось клацне рубильником.<br><br>Диспетчер дивиться, чи витримає мережа додаткове навантаження. Якщо електрики все ще не вистачає, команду на включення можуть затримати. А ще підстанції треба перемикати. Десь це робиться автоматично, а десь потрібна робота бригади на місці.<br><br>Буває й таке, що після подачі напруги спрацьовує захист через несправність обладнання. Тоді електрикам доводиться розбиратися, у чому проблема, і відновлювати його роботу.<br><br>Тому запізнення на годину чи навіть більше цілком можливе.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⚠️ Що таке аварійні відключення і чим вони відрізняються від звичайних?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Звичайні погодинні відключення — це коли споживання планово обмежують за чергами. Аварійні — це коли в мережі стається різкий збій або виникає такий дефіцит електрики, що чекати наступного відключення за графіком уже просто неможливо.<br><br>Тоді диспетчер не дивиться ні на які таблички. Дає команду терміново зняти навантаження, і світло можуть прибрати цілим районам без попередження та незалежно від черги.<br><br>Скільки це триватиме? Поки не усунуть проблему й не з'явиться можливість безпечно повернути споживачів до мережі. Тут уже ніхто не скаже точну годину наперед.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⛓️‍💥 Чому світло зникає, навіть якщо за графіком відключень немає?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Бо графіки стосуються тільки планових відключень. Вони ніяк не захищають від звичайних поломок: десь вітер обірвав дріт, десь згорів трансформатор, пошкодився кабель або вибило захист на підстанції.<br><br>І знову ж таки: аварійні відключення не залежать від тих планових графіків, які публікує Харківобленерго.<br><br>У результаті кілька будинків, вулиця чи ціле село можуть залишитися без світла, хоча за графіком ніхто нічого вимикати не мав. Це локальна аварія, і її треба окремо знайти та полагодити. До погодинних відключень вона може взагалі не мати жодного стосунку.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">⚡️ Яка напруга допустима? І що робити, якщо вона низька?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Стандартна напруга в наших розетках — 230 В, допустимий діапазон — 207–253 В. За стандартом, ці межі мають виконуватися для 95% десятихвилинних вимірювань протягом тижня.<br><br>Але давайте будемо реалістами: під час масових відключень, коли навантаження на мережу постійно змінюється, напруга може помітно просідати. І 170–190 В у наших умовах, на жаль, не рідкість.<br><br>Це не означає, що так має бути або що це безпечно для техніки. Просто зараз енергосистема працює в дуже важких умовах, і не кожне просідання можна миттєво виправити.<br><br>Якщо напруга впала до 170–190 В, краще тимчасово не вмикати потужні прилади: бойлер, обігрівач, пральну машину, електроплиту. Особливо обережно варто бути з холодильниками, насосами та іншою технікою з компресорами й електродвигунами.<br><br>Якщо світло сильно блимає, напруга постійно стрибає або техніка поводиться незвично, краще від'єднати її від мережі до стабілізації.<br><br>А для додаткового захисту техніки можна встановити реле напруги: воно автоматично відключить живлення, якщо напруга вийде за встановлені межі, і підключить його назад після стабілізації.</div>
-            </div>
-            <div style="margin-bottom: 18px;">
-                <div style="font-weight: 800; color: #fff; font-size: 14px; margin-bottom: 6px;">🔌 Як діяти після відновлення електропостачання? Що краще не вмикати одразу?</div>
-                <div style="font-size: 13px; line-height: 1.5; color: #ccc;">Не треба в першу ж секунду після появи світла запускати вдома все підряд.<br><br>Після відновлення електропостачання тисячі людей одночасно вмикають бойлери, обігрівачі, чайники, пральні машини та іншу потужну техніку. Навантаження на мережі різко зростає, через що можуть просідати напруга й спрацьовувати захисна автоматика.<br><br>Дайте мережі 10–15 хвилин, а потім починайте вмикати техніку поступово, якщо напруга стабільна. Не запускайте одночасно бойлер, пральну машину, обігрівач і електрочайник. Користуйтеся потужними приладами по черзі, а не всім одразу.<br><br>Якщо світло блимає, напруга явно нестабільна або прилади поводяться дивно, краще поки не підключати чутливу й дорогу техніку.</div>
-            </div>
+        <div class="faq-body">
+            <details class="faq-item"><summary><span class="faq-emo">🔌</span><span class="faq-q">Чому взагалі вимикають світло?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо росіяни розбили частину наших електростанцій, ТЕС, ТЕЦ і підстанцій. Ми втратили величезні потужності, які раніше виробляли електрику, і тепер її просто не вистачає на всіх.</p><p>Коли люди й підприємства споживають більше, ніж енергосистема може виробити та передати, виникає дефіцит. Якщо не обмежувати споживання, частота в мережі починає відхилятися від норми, автоматика може відключати обладнання, а ситуація здатна перерости у велику аварію, після якої відновлення може затягнутися надовго.</p><p>Тому доводиться вимикати споживачів по черзі. Не щоб над вами познущатись і в цей же час продати електроенергію в Європу, а щоб енергосистема взагалі продовжувала працювати.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">📋</span><span class="faq-q">Чому графік постійно змінюється?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо графік складають за ситуацією, яка є зараз, а не за прогнозом на весь день. Укренерго визначає, скільки навантаження треба зняти по області, а Харківобленерго розподіляє ці обмеження між чергами.</p><p>Сьогодні вистачає електрики на три черги, за годину ситуація погіршилася — треба вимикати чотири. Потім десь додали генерацію, збільшився імпорт або зменшилося споживання — частину обмежень скасували.</p><p>Тому години в графіку можуть пересувати, додавати відключення або взагалі скасовувати їх. Іноді той графік за день перекроюють стільки разів, що від початкового варіанта залишається хіба назва.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">🤯 💸</span><span class="faq-q">Навіщо Україна продає електроенергію в Європу, якщо ми самі сидимо без світла?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Тут усе впирається у фізику дротів. Електрику не можна перелити зі Львова у Валки, як воду з однієї каністри в іншу. Для цього потрібні цілі лінії та підстанції з достатньою пропускною здатністю. А російські ракети добряче побили і електростанції, і мережі, якими електрика передається між регіонами.</p><p>Наприклад, удень на заході країни сонячні електростанції можуть виробляти більше електрики, ніж там потрібно саме в цей момент. Якщо передати цей надлишок в інші регіони фізично неможливо, його можна експортувати за кордон, якщо для цього є технічна можливість. Якщо ж передати його нікуди, доводиться обмежувати генерацію.</p><p>Просто накопичити електрику в мережі не можна. Виробництво й споживання мають постійно балансувати. Якщо електрики виробляється більше або менше, ніж споживається, частота в мережі відхиляється від норми й виникає загроза аварії.</p><p>Увечері, коли сонце сідає і споживання росте, ситуація міняється, і Україна сама імпортує електрику з Європи. Коли в країні виникає дефіцит і це загрожує роботі енергосистеми, експорт обмежують або зупиняють.</p><p>І ще одне: не плутайте продаж із транзитом. Транзит — це коли електрика однієї країни передається через мережі іншої до третьої країни. Вона може фізично рухатися українськими дротами, але це не означає, що Україна її продає.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">🤨</span><span class="faq-q">Чому тоді вранці іноді світло вимикають, хоча споживання менше, а ввечері відключення іноді скасовують, хоча всі масово вмикають електроприлади?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо важливо не тільки те, скільки ми тягнемо з розеток, а й скільки електрики прямо зараз є в системі.</p><p>Зранку якийсь блок могли вивести в ремонт, імпорт просів, а споживання підскочило — на всіх не вистачило. Увечері запустили додаткову генерацію, збільшили імпорт або впало навантаження — баланс змінився, і частину обмежень зняли.</p><p>Вирішує не час на годиннику, а поточний баланс між тим, скільки електрики є і скільки її споживають.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">🏘</span><span class="faq-q">Чому буває так, що у Валках є світло, а в селах поблизу — ні?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо електромережа не ділиться за межами населених пунктів. Валки й навколишні села можуть живитися від різних ліній і підстанцій, а отже, потрапляти в різні черги відключень. Тому в місті світло може бути, а в сусідньому селі — ні, або навпаки.</p><p>Валки й значна частина сіл громади станом на 2026 рік належать до групи 1.2. Але це не стосується абсолютно всіх населених пунктів і адрес, тому свою чергу краще перевіряти на офіційних ресурсах Харківобленерго.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">💡</span><span class="faq-q">У графіку написано 18:00. Чому досі немає світла?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо 18:00 у графіку — це запланований час завершення відключення, а не обіцянка, що рівно цієї секунди хтось клацне рубильником.</p><p>Диспетчер дивиться, чи витримає мережа додаткове навантаження. Якщо електрики все ще не вистачає, команду на включення можуть затримати. А ще підстанції треба перемикати. Десь це робиться автоматично, а десь потрібна робота бригади на місці.</p><p>Буває й таке, що після подачі напруги спрацьовує захист через несправність обладнання. Тоді електрикам доводиться розбиратися, у чому проблема, і відновлювати його роботу.</p><p>Тому запізнення на годину чи навіть більше цілком можливе.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">⚠️</span><span class="faq-q">Що таке аварійні відключення і чим вони відрізняються від звичайних?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Звичайні погодинні відключення — це коли споживання планово обмежують за чергами. Аварійні — це коли в мережі стається різкий збій або виникає такий дефіцит електрики, що чекати наступного відключення за графіком уже просто неможливо.</p><p>Тоді диспетчер не дивиться ні на які таблички. Дає команду терміново зняти навантаження, і світло можуть прибрати цілим районам без попередження та незалежно від черги.</p><p>Скільки це триватиме? Поки не усунуть проблему й не з'явиться можливість безпечно повернути споживачів до мережі. Тут уже ніхто не скаже точну годину наперед.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">⛓️‍💥</span><span class="faq-q">Чому світло зникає, навіть якщо за графіком відключень немає?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Бо графіки стосуються тільки планових відключень. Вони ніяк не захищають від звичайних поломок: десь вітер обірвав дріт, десь згорів трансформатор, пошкодився кабель або вибило захист на підстанції.</p><p>І знову ж таки: аварійні відключення не залежать від тих планових графіків, які публікує Харківобленерго.</p><p>У результаті кілька будинків, вулиця чи ціле село можуть залишитися без світла, хоча за графіком ніхто нічого вимикати не мав. Це локальна аварія, і її треба окремо знайти та полагодити. До погодинних відключень вона може взагалі не мати жодного стосунку.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">⚡️</span><span class="faq-q">Яка напруга допустима? І що робити, якщо вона низька?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Стандартна напруга в наших розетках — 230 В, допустимий діапазон — 207–253 В. За стандартом, ці межі мають виконуватися для 95% десятихвилинних вимірювань протягом тижня.</p><p>Але давайте будемо реалістами: під час масових відключень, коли навантаження на мережу постійно змінюється, напруга може помітно просідати. І 170–190 В у наших умовах, на жаль, не рідкість.</p><p>Це не означає, що так має бути або що це безпечно для техніки. Просто зараз енергосистема працює в дуже важких умовах, і не кожне просідання можна миттєво виправити.</p><p>Якщо напруга впала до 170–190 В, краще тимчасово не вмикати потужні прилади: бойлер, обігрівач, пральну машину, електроплиту. Особливо обережно варто бути з холодильниками, насосами та іншою технікою з компресорами й електродвигунами.</p><p>Якщо світло сильно блимає, напруга постійно стрибає або техніка поводиться незвично, краще від'єднати її від мережі до стабілізації.</p><p>А для додаткового захисту техніки можна встановити реле напруги: воно автоматично відключить живлення, якщо напруга вийде за встановлені межі, і підключить його назад після стабілізації.</p></div></details>
+            <details class="faq-item"><summary><span class="faq-emo">🔌</span><span class="faq-q">Як діяти після відновлення електропостачання? Що краще не вмикати одразу?</span><svg class="faq-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="faq-a"><p>Не треба в першу ж секунду після появи світла запускати вдома все підряд.</p><p>Після відновлення електропостачання тисячі людей одночасно вмикають бойлери, обігрівачі, чайники, пральні машини та іншу потужну техніку. Навантаження на мережі різко зростає, через що можуть просідати напруга й спрацьовувати захисна автоматика.</p><p>Дайте мережі 10–15 хвилин, а потім починайте вмикати техніку поступово, якщо напруга стабільна. Не запускайте одночасно бойлер, пральну машину, обігрівач і електрочайник. Користуйтеся потужними приладами по черзі, а не всім одразу.</p><p>Якщо світло блимає, напруга явно нестабільна або прилади поводяться дивно, краще поки не підключати чутливу й дорогу техніку.</p></div></details>
         </div>
     </div>
 </div>
+<script>
+(function () {
+    var items = document.querySelectorAll('#faqModal details.faq-item');
+    for (var i = 0; i < items.length; i++) items[i].addEventListener('toggle', function () {
+        if (!this.open) return;
+        for (var j = 0; j < items.length; j++) if (items[j] !== this) items[j].open = false;
+    });
+})();
+</script>
 
 <div id="queueModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
     <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 450px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.5); overflow: hidden;">
@@ -2444,6 +2438,9 @@ function onAppReady() {
   76% { opacity:1; transform: translateY(-150px) scale(1); } 82% { opacity:1; transform: translateY(-156px) scale(1.14); } 100% { opacity:0; transform: translateY(-165px) scale(1.6); } }
 @keyframes vcRing2 { 0%,78% { opacity:0; transform: scale(1); } 82% { opacity:.8; } 100% { opacity:0; transform: scale(1.6); } }
 .vc-cm-note { margin-top: 18px; font-size: 11px; color: #888; line-height: 1.55; }
+.vc-cm-ul { display: table; margin: 0 auto; padding: 0; list-style: none; text-align: left; }
+.vc-cm-ul li { position: relative; padding-left: 13px; }
+.vc-cm-ul li::before { content: '•'; position: absolute; left: 0; }
 .vc-cm-open, .vc-volt-open { position: relative; overflow: hidden; border: 1.5px solid rgba(251,191,36,.32); color: #d9c98f; background: rgba(251,191,36,.03); border-radius: 14px; animation: cmAlt 6s ease-in-out infinite both; will-change: transform; }
 .vc-volt-open { animation-delay: 3s; }
 .vc-cm-open::after, .vc-volt-open::after { content:''; position:absolute; top:0; left:-60%; width:40%; height:100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); transform: skewX(-20deg); animation: cmShine 6s ease-in-out infinite both; }
@@ -2459,18 +2456,62 @@ function onAppReady() {
 .vc-volt-open.dis { border: 1px dashed rgba(255,255,255,.2); color: #777; background: none; animation: none; }
 .vc-volt-open.dis::after { display: none; }
 .vc-bub.volt { white-space: normal; text-align: center; border-color: rgba(251,191,36,.6); color: #fde68a; }
-#voltBub { position: fixed; left: 50%; max-width: min(300px, calc(100vw - 32px)); box-sizing: border-box; z-index: 900; padding: 8px 24px 8px 34px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; font-weight: 400; text-align: center; line-height: 1.3; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; -webkit-tap-highlight-color: transparent; }
-#voltBub b { font-weight: 800; }
-#voltBub .vb-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; line-height: 1; }
-#voltBub .vb-like { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; height: 24px; min-width: 24px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 12px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#voltBub { position: fixed; left: 50%; width: min(372px, calc(100vw - 16px)); box-sizing: border-box; z-index: 900; display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; -webkit-tap-highlight-color: transparent; }
+#voltBub.single { width: min(300px, calc(100vw - 32px)); }
+#voltBub.show { opacity: 1; transform: translate(-50%, 0); }
+#voltBub .vb-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 46px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; touch-action: pan-y; pointer-events: none; }
+#voltBub.show .vb-card, #voltBub.show .vb-nav { pointer-events: auto; cursor: pointer; }
+#voltBub .vb-t { display: block; min-width: 0; }
+#voltBub .vb-l1 { display: block; font-size: 14px; font-weight: 800; color: #fde68a; }
+#voltBub .vb-l2 { display: block; font-size: 12px; font-weight: 500; color: #e6d48a; overflow-wrap: anywhere; }
+#voltBub .vb-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; line-height: 1; }
+#voltBub .vb-like { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 14px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #voltBub .vb-like i { font-style: normal; line-height: 1; }
 #voltBub .vb-like i:empty { display: none; }
-#voltBub .vb-like svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#voltBub .vb-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #voltBub .vb-like.on { color: #ef4444; border-color: rgba(239,68,68,.6); }
 #voltBub .vb-like.on svg { fill: #ef4444; }
 #voltBub .vb-like.pop svg { animation: vbPop .4s ease-out; }
+#voltBub .vb-nav { flex: none; width: 36px; height: 48px; padding: 0; border-radius: 16px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; opacity: .4; transition: opacity .2s, box-shadow .2s, border-color .2s, transform .15s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
+#voltBub .vb-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(251,191,36,.7)); }
+#voltBub .vb-nav:active, #voltBub .vb-nav.on, #voltBub.hint .vb-nav { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,.45); border-color: rgba(251,191,36,.9); }
+#voltBub .vb-nav:active { transform: scale(.92); }
+#voltBub .vb-nav:disabled { opacity: .12 !important; box-shadow: none !important; pointer-events: none !important; }
+#voltBub.single .vb-nav { display: none; }
+#voltBub.hint .vb-next:not(:disabled) { animation: vbNudge 1s ease-in-out 2; }
+@keyframes vbNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+#voltBub .vb-dots { display: flex; gap: 5px; align-items: center; justify-content: center; padding: 4px 9px; border-radius: 10px; background: rgba(20,20,20,.85); }
+#voltBub .vb-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(251,191,36,.3); transition: width .2s, background .2s; }
+#voltBub .vb-dots i.on { width: 14px; background: #fbbf24; }
+#voltBub .vb-cnt { font-size: 11px; font-weight: 700; color: rgba(251,191,36,.85); }
+#voltBub.single .vb-dots { display: none; }
+#voltBub .vb-hint { display: none; font-size: 12px; font-weight: 700; line-height: 1.3; color: #fde68a; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.35); border-radius: 12px; padding: 6px 12px; text-align: center; }
+#voltBub .vb-hint.on { display: block; }
+#faqModal .faq-body { padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+.faq-item { flex: none; background: #1a1a1d; border: 1px solid #2c2c31; border-radius: 16px; overflow: hidden; transition: border-color .2s, background .2s; }
+.faq-item[open] { background: #1e1e21; border-color: rgba(251,191,36,.45); }
+.faq-item summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 13px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-emo { flex: none; min-width: 36px; height: 36px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; background: rgba(251,191,36,.1); display: flex; align-items: center; justify-content: center; font-size: 17px; line-height: 1; letter-spacing: 1px; }
+.faq-q { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.4; color: #f1f1f3; }
+.faq-chev { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--c-yellow); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+.faq-item[open] .faq-chev { transform: rotate(180deg); }
+.faq-a { margin: 0 14px; padding: 14px 0 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 15px; line-height: 1.65; color: #d4d4d8; }
+.faq-a p { margin: 0 0 12px; }
+.faq-a p:last-child { margin-bottom: 0; }
+.ann-like { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 28px; min-width: 28px; padding: 0 8px; box-sizing: border-box; justify-content: center; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 12px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ann-like i { font-style: normal; line-height: 1; }
+.ann-like i:empty { display: none; }
+.ann-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ann-like.on { color: #ef4444; border-color: rgba(239,68,68,.6); }
+.ann-like.on svg { fill: #ef4444; }
+.ann-like.pop svg { animation: vbPop .4s ease-out; }
+.hold-tag.hold-admin { cursor: pointer; padding: 5px 10px; -webkit-tap-highlight-color: transparent; }
+.hold-tag.hold-admin:active { background: rgba(249,115,22,.18); }
+.vc-sending .vc-btn { opacity: .45; pointer-events: none; }
+.vc-sending .vc-btn.pick { opacity: 1; }
 @keyframes vbPop { 0% { transform: scale(.6); } 50% { transform: scale(1.4); } 100% { transform: scale(1); } }
-#voltBub.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; cursor: pointer; }
 @keyframes plPulse { 0% { transform: scale(.95); opacity: 1; } 50% { transform: scale(1.15); opacity: .5; } 100% { transform: scale(.95); opacity: 1; } }
 .vm-st-in { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 12px; padding: 12px; font-size: 16px; font-family: inherit; outline: none; }
 .vm-st-in:focus { border-color: rgba(251,191,36,.55); }
@@ -2531,7 +2572,7 @@ function onAppReady() {
         <div class="vc-volt-row" id="vcVoltRow" style="display:none;">
             <button class="vc-volt-open" id="vcVoltOpen" type="button"><svg class="vc-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg>Повідомити напругу</button>
         </div>
-        <div class="vc-cm-note" id="vcNote2" style="display:none;text-align:center;"><div>Ваш коментар живе 10 хвилин</div><div>Можна писати раз на 5 хвилин</div><div>Будьте чемними</div></div>
+        <div class="vc-cm-note" id="vcNote2" style="display:none;"><ul class="vc-cm-ul"><li>Ваш коментар живе 10 хвилин</li><li>Можна писати раз на 5 хвилин</li><li>Будьте чемними</li></ul></div>
     </div>
 </div>
 
@@ -2869,16 +2910,22 @@ function onAppReady() {
         VT.hideT = setTimeout(hideCard, ms || RESULT_MS);
         present();
     }
-    function sendVote(v) {
-        if (VT.busy || !VT.st) return;
+    function sendVote(v, tryN) {
+        tryN = tryN || 0;
+        if ((VT.busy && !tryN) || !VT.st) return;
         VT.busy = true; $v('vcErr').textContent = '';
+        var bw = $v('vcBtns'); bw.classList.add('vc-sending');
+        [$v('vcA'), $v('vcB')].forEach(function (b) { b.classList.toggle('pick', +b.getAttribute('data-v') === v); });
+        $v('vcQ').textContent = 'Записуємо ваш голос…';
+        function undoUi() { bw.classList.remove('vc-sending'); $v('vcQ').textContent = 'Світло зараз є?'; }
         gasCall({ action: 'vote', slot: VT.st.slot, v: v }).then(function (r) {
-            VT.busy = false;
+            if (r && r.ok === false && r.error === 'busy' && tryN < 2) { setTimeout(function () { sendVote(v, tryN + 1); }, 1200); return; }
+            VT.busy = false; undoUi();
             if (!r || !r.ok || !r.active) { hideCard(); return; }
             if (r.stale) { hideCard(); if (VT.restarts++ < 2) setTimeout(window.voteInit, 600); return; }
             showResult(r, RESULT_MS);
         }).catch(function () {
-            VT.busy = false;
+            VT.busy = false; undoUi();
             $v('vcErr').textContent = 'Не вийшло, спробуй ще раз';
         });
     }
@@ -3018,21 +3065,103 @@ function onAppReady() {
     $v('vmEdit').onclick = function () { vmStep(1); setTimeout(function () { try { $v('vmIn').focus(); $v('vmIn').select(); } catch (e) {} }, 60); };
     $v('vmClose').onclick = voltClose;
 
-    var VB = { ts: 0, el: null, t: null, used: false, live: false, pend: null, busy: false }, VB_MS = 25000, VB_MAX_AGE = 2700;
+    var VB = { list: [], i: 0, ts: 0, v: null, el: null, card: null, t: null, used: false, live: false, pend: null, busy: false, touched: false, hinted: false, swipeT: 0 }, VB_MS = 25000, VB_NAV_MS = 20000, VB_MAX_AGE = 3600;
     function voltAgo(ts) {
         var m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
         return m < 1 ? 'щойно' : m + ' хв. тому';
     }
     var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+    var annBusy = false;
+    window.annLikeBtn = function (ts, n) {
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Подякувати за інформацію');
+        var liked = false; try { liked = localStorage.getItem('alk_' + ts) === '1'; } catch (e) {}
+        var cnt = Math.max(+n || 0, liked ? 1 : 0);
+        function draw(pop) { b.className = 'ann-like' + (liked ? ' on' : '') + (pop ? ' pop' : ''); b.innerHTML = HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i>'; }
+        function undo(own) {
+            liked = false; cnt = Math.max(0, cnt - 1); try { localStorage.removeItem('alk_' + ts); } catch (e) {}
+            draw(false); if (own && window.catToast) window.catToast('Це ж твоя інформація 🙂', 2200);
+        }
+        draw(false);
+        b.onclick = function (e) {
+            e.stopPropagation(); if (liked || annBusy) return;
+            annBusy = true; liked = true; cnt++; try { localStorage.setItem('alk_' + ts, '1'); } catch (e2) {}
+            draw(true);
+            gasCall({ action: 'ins_like', ts: ts }).then(function (r) {
+                annBusy = false;
+                if (r && r.ok) { cnt = r.n; draw(false); } else undo(r && r.error === 'own');
+            }).catch(function () { annBusy = false; undo(false); });
+        };
+        return b;
+    };
+    var CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
     function vbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function vbLiked(ts) { try { return localStorage.getItem('vlk_' + ts) === '1'; } catch (e) { return false; } }
     function vbMark(ts, on) { try { if (on) localStorage.setItem('vlk_' + ts, '1'); else localStorage.removeItem('vlk_' + ts); } catch (e) {} }
-    function vbRender(v, pop) {
+    function vbClean(list, one) {
+        var src = (list && list.length) ? list : (one ? [one] : []), now = Math.floor(Date.now() / 1000), out = [];
+        for (var q = 0; q < src.length; q++) { var x = src[q]; if (x && x.v && x.a && x.ts && now - x.ts <= VB_MAX_AGE) out.push(x); }
+        out.sort(function (a, b) { return b.ts - a.ts; });
+        return out;
+    }
+    function vbBuild() {
+        var el = document.createElement('div'); el.id = 'voltBub';
+        el.innerHTML = '<div class="vb-row"><button type="button" class="vb-nav vb-prev" aria-label="Новіший показник">' + CHEV_L + '</button><div class="vb-card"></div><button type="button" class="vb-nav vb-next" aria-label="Старіший показник">' + CHEV_R + '</button></div><div class="vb-dots"></div><div class="vb-hint"></div>';
+        document.body.appendChild(el);
+        VB.el = el; VB.card = el.querySelector('.vb-card'); VB.prev = el.querySelector('.vb-prev'); VB.next = el.querySelector('.vb-next'); VB.dots = el.querySelector('.vb-dots'); VB.hintEl = el.querySelector('.vb-hint');
+        VB.prev.onclick = function (e) { e.stopPropagation(); vbGo(-1, this); };
+        VB.next.onclick = function (e) { e.stopPropagation(); vbGo(1, this); };
+        VB.card.onclick = vbClick;
+        var x0 = 0, y0 = 0, tr = false;
+        VB.card.addEventListener('touchstart', function (e) { var t = e.touches && e.touches[0]; if (!t) return; x0 = t.clientX; y0 = t.clientY; tr = true; }, { passive: true });
+        VB.card.addEventListener('touchend', function (e) {
+            if (!tr) return; tr = false;
+            var t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+            var dx = t.clientX - x0, dy = t.clientY - y0;
+            if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) { VB.swipeT = Date.now(); vbGo(dx < 0 ? 1 : -1, null); }
+        }, { passive: true });
+        VB.card.addEventListener('touchcancel', function () { tr = false; }, { passive: true });
+    }
+    function vbRender(v, pop, dir) {
         if (!VB.el) return;
         VB.v = v;
-        var liked = vbLiked(v.ts), n = Math.max(+v.lk || 0, liked ? 1 : 0);
-        VB.el.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><b>Напруга:</b> ' + (+v.v) + ' В, ' + vbEsc(v.a) + ', ' + voltAgo(v.ts) + '</span>'
-            + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (n > 0 ? n : '') + '</i></button>';
+        var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
+        VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
+            + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button>';
+        VB.el.classList.toggle('single', n < 2);
+        VB.prev.disabled = VB.i <= 0; VB.next.disabled = VB.i >= n - 1;
+        if (n > 7) VB.dots.innerHTML = '<span class="vb-cnt">' + (VB.i + 1) + ' з ' + n + '</span>';
+        else { var d = ''; for (var q = 0; q < n; q++) d += '<i' + (q === VB.i ? ' class="on"' : '') + '></i>'; VB.dots.innerHTML = d; }
+        if (dir) { try { VB.card.animate([{ transform: 'translateX(' + (dir * 28) + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
+    }
+    function vbGo(d, btn) {
+        if (!VB.live || !VB.list.length) return;
+        VB.touched = true; VB.el.classList.remove('hint'); VB.hintEl.classList.remove('on');
+        var ni = Math.max(0, Math.min(VB.list.length - 1, VB.i + d));
+        if (btn) { btn.classList.add('on'); setTimeout(function () { btn.classList.remove('on'); }, 700); }
+        clearTimeout(VB.t); VB.t = setTimeout(vbHide, VB_NAV_MS);
+        if (ni === VB.i) { try { VB.card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-d * 8) + 'px)' }, { transform: 'translateX(0)' }], { duration: 200, easing: 'ease-out' }); } catch (e) {} return; }
+        VB.i = ni; VB.ts = VB.list[ni].ts;
+        vbRender(VB.list[ni], false, d);
+    }
+    function vbHint() {
+        if (VB.hinted) return; VB.hinted = true;
+        try { if (localStorage.getItem('vb_hint1') === '1') return; localStorage.setItem('vb_hint1', '1'); } catch (e) {}
+        setTimeout(function () {
+            if (!VB.live || VB.touched || VB.list.length < 2) return;
+            VB.el.classList.add('hint');
+            VB.hintEl.textContent = 'Свайпніть вбік або натисніть стрілку, щоб побачити інші показники'; VB.hintEl.classList.add('on');
+            try { VB.card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], { duration: 1600, easing: 'ease-in-out', delay: 250 }); } catch (e) {}
+            setTimeout(function () { if (VB.el) VB.el.classList.remove('hint'); if (VB.hintEl) VB.hintEl.classList.remove('on'); }, 5000);
+        }, 900);
+    }
+    function vbMerge(items, pulse) {
+        var cur = VB.v ? VB.v.ts : 0, newest = VB.list.length ? VB.list[0].ts : 0, gotNew = items[0].ts > newest, k = -1;
+        VB.list = items; window.voltList = items; window.voltLast = items[0];
+        if (VB.touched && cur) { for (var j = 0; j < items.length; j++) if (items[j].ts === cur) { k = j; break; } }
+        if (k < 0) k = 0;
+        VB.i = k; VB.ts = items[k].ts;
+        vbRender(items[k], false, 0);
+        if (pulse && gotNew && k === 0) { try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {} }
     }
     function vbLike() {
         var v = VB.v; if (!v || VB.likeBusy || vbLiked(v.ts)) return;
@@ -3051,6 +3180,7 @@ function onAppReady() {
         }).catch(function () { VB.likeBusy = false; undo(false); });
     }
     function vbClick(e) {
+        if (Date.now() - VB.swipeT < 400) return;
         var t = e.target;
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
@@ -3064,53 +3194,47 @@ function onAppReady() {
             if (!(r && r.ok)) { VB.busy = false; if (window.catToast) window.catToast('❌ Не вдалося прибрати', 2400); return; }
             return loadFeed(true).then(function (j) {
                 VB.busy = false;
-                var nv = j && j.volt;
-                if (nv && nv.v && nv.a && nv.ts && nv.ts !== v.ts && Math.floor(Date.now() / 1000) - nv.ts <= VB_MAX_AGE) { window.voltLast = nv; VB.ts = nv.ts; vbRender(nv); }
-                else { window.voltLast = null; vbHide(); }
+                var items = vbClean(j && j.voltAll, j && j.volt).filter(function (x) { return x.ts !== v.ts; });
+                if (items.length) { VB.touched = true; VB.v = null; vbMerge(items, false); }
+                else { window.voltLast = null; window.voltList = null; vbHide(); }
                 if (window.catToast) window.catToast('🧹 Показник прибрано', 2200);
             });
         }).catch(function () { VB.busy = false; if (window.catToast) window.catToast('❌ Немає відповіді від сервера', 2400); });
     }
     function vbHide() {
         clearTimeout(VB.t); VB.live = false;
-        if (VB.el) VB.el.className = '';
+        if (VB.el) { VB.el.classList.remove('show'); VB.el.classList.remove('hint'); if (VB.hintEl) VB.hintEl.classList.remove('on'); }
     }
     function vbTap() {
         if (VB.busy || !VB.live) return;
         VB.busy = true;
         loadFeed(true).then(function (j) {
             VB.busy = false;
-            var nv = j && j.volt;
-            if (VB.live && nv && nv.ts && nv.ts === VB.ts && VB.v && (+nv.lk || 0) > (+VB.v.lk || 0)) { VB.v.lk = nv.lk; vbRender(VB.v); return; }
-            if (!VB.live || !nv || !nv.v || !nv.a || !nv.ts || nv.ts <= VB.ts) return;
-            if (Math.floor(Date.now() / 1000) - nv.ts > VB_MAX_AGE) return;
-            window.voltLast = nv; VB.ts = nv.ts;
-            vbRender(nv);
-            try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {}
+            var items = vbClean(j && j.voltAll, j && j.volt);
+            if (!VB.live || !items.length) return;
+            vbMerge(items, true);
         }).catch(function () { VB.busy = false; });
     }
-    function showVb(v) {
+    function showVb(items) {
         var st = $v('timerStatus'); if (!st) return;
         var r = st.getBoundingClientRect();
-        if (!VB.el) { VB.el = document.createElement('div'); VB.el.id = 'voltBub'; VB.el.onclick = vbClick; document.body.appendChild(VB.el); }
-        VB.ts = v.ts; VB.used = true; VB.live = true;
-        vbRender(v);
+        if (!VB.el) vbBuild();
+        VB.list = items; VB.i = 0; VB.touched = false; VB.ts = items[0].ts; VB.used = true; VB.live = true;
+        vbRender(items[0]);
         VB.el.style.top = Math.round(r.bottom + 8) + 'px';
         void VB.el.offsetWidth;
-        VB.el.className = 'show';
+        VB.el.classList.add('show');
         clearTimeout(VB.t);
         VB.t = setTimeout(vbHide, VB_MS);
+        if (items.length > 1) vbHint();
     }
-    window.voltBubble = function (v) {
-        if (!v || !v.v || !v.ts || !v.a) return;
-        if (Math.floor(Date.now() / 1000) - v.ts > VB_MAX_AGE) return;
-        if (VB.live) {
-            if (v.ts > VB.ts) { VB.ts = v.ts; vbRender(v); }
-            return;
-        }
-        if (VB.pend) { if (v.ts > VB.pend.ts) VB.pend = v; return; }
-        if (VB.used || v.ts === VB.ts) return;
-        VB.pend = v;
+    window.voltBubble = function (v, list) {
+        var items = vbClean(list, v);
+        if (!items.length) return;
+        if (VB.live) { vbMerge(items, false); return; }
+        if (VB.pend) { VB.pend = items; return; }
+        if (VB.used || items[0].ts === VB.ts) return;
+        VB.pend = items;
         var tries = 0, tm = setInterval(function () {
             tries++;
             var st = $v('timerStatus'), app = $v('app');
@@ -4117,7 +4241,7 @@ var CAT_CONFIG = {
     }, 600);
   };
   window.rxSync = function () { var s = curSlot(); if (!s) return; lockFor(-1); poll(); };
-  setInterval(poll, 7000); setInterval(stream, 750);
+  setInterval(poll, 12000); setInterval(stream, 750);
 
 })();
 </script>
