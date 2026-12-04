@@ -2265,6 +2265,7 @@ function onAppReady() {
     const sp = tg.initDataUnsafe?.start_param || '';
     if (sp === 'settings') openNotif(); else if (sp === 'gen' && isAdmin) openGen(); else showPromoMaybe();
     if (window.voteInit) window.voteInit();
+    if (window.wxAuto) window.wxAuto();
 }
 </script>
 
@@ -2456,12 +2457,11 @@ function onAppReady() {
 .vc-volt-open.dis { border: 1px dashed rgba(255,255,255,.2); color: #777; background: none; animation: none; }
 .vc-volt-open.dis::after { display: none; }
 .vc-bub.volt { white-space: normal; text-align: center; border-color: rgba(251,191,36,.6); color: #fde68a; }
-#voltBub { position: fixed; left: 50%; width: min(372px, calc(100vw - 16px)); box-sizing: border-box; z-index: 900; display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; -webkit-tap-highlight-color: transparent; }
+#voltBub { position: fixed; left: 50%; width: min(350px, calc(100vw - 16px)); box-sizing: border-box; z-index: 900; display: flex; align-items: center; gap: 8px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; -webkit-tap-highlight-color: transparent; }
 #voltBub.single { width: min(300px, calc(100vw - 32px)); }
 #voltBub.show { opacity: 1; transform: translate(-50%, 0); }
-#voltBub .vb-row { display: flex; align-items: center; gap: 6px; width: 100%; }
-#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 46px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; touch-action: pan-y; pointer-events: none; }
-#voltBub.show .vb-card, #voltBub.show .vb-nav { pointer-events: auto; cursor: pointer; }
+#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 46px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; }
+#voltBub.show .vb-card, #voltBub.show .vb-hist { pointer-events: auto; cursor: pointer; }
 #voltBub .vb-t { display: block; min-width: 0; }
 #voltBub .vb-l1 { display: block; font-size: 14px; font-weight: 800; color: #fde68a; }
 #voltBub .vb-l2 { display: block; font-size: 12px; font-weight: 500; color: #e6d48a; overflow-wrap: anywhere; }
@@ -2473,21 +2473,19 @@ function onAppReady() {
 #voltBub .vb-like.on { color: #ef4444; border-color: rgba(239,68,68,.6); }
 #voltBub .vb-like.on svg { fill: #ef4444; }
 #voltBub .vb-like.pop svg { animation: vbPop .4s ease-out; }
-#voltBub .vb-nav { flex: none; width: 36px; height: 48px; padding: 0; border-radius: 16px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; opacity: .4; transition: opacity .2s, box-shadow .2s, border-color .2s, transform .15s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
-#voltBub .vb-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(251,191,36,.7)); }
-#voltBub .vb-nav:active, #voltBub .vb-nav.on, #voltBub.hint .vb-nav { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,.45); border-color: rgba(251,191,36,.9); }
-#voltBub .vb-nav:active { transform: scale(.92); }
-#voltBub .vb-nav:disabled { opacity: .12 !important; box-shadow: none !important; pointer-events: none !important; }
-#voltBub.single .vb-nav { display: none; }
-#voltBub.hint .vb-next:not(:disabled) { animation: vbNudge 1s ease-in-out 2; }
-@keyframes vbNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
-#voltBub .vb-dots { display: flex; gap: 5px; align-items: center; justify-content: center; padding: 4px 9px; border-radius: 10px; background: rgba(20,20,20,.85); }
-#voltBub .vb-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(251,191,36,.3); transition: width .2s, background .2s; }
-#voltBub .vb-dots i.on { width: 14px; background: #fbbf24; }
-#voltBub .vb-cnt { font-size: 11px; font-weight: 700; color: rgba(251,191,36,.85); }
-#voltBub.single .vb-dots { display: none; }
-#voltBub .vb-hint { display: none; font-size: 12px; font-weight: 700; line-height: 1.3; color: #fde68a; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.35); border-radius: 12px; padding: 6px 12px; text-align: center; }
-#voltBub .vb-hint.on { display: block; }
+#voltBub .vb-hist { flex: none; position: relative; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: rgba(20,20,20,.7); border: 1px solid rgba(251,191,36,.35); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; opacity: .6; transition: opacity .2s, box-shadow .2s, transform .15s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
+#voltBub .vb-hist svg { width: 21px; height: 21px; fill: currentColor; }
+#voltBub .vb-hist b { position: absolute; right: -5px; bottom: -5px; font-size: 9px; font-weight: 800; line-height: 1; padding: 2px 4px; border-radius: 8px; background: #141414; border: 1px solid rgba(251,191,36,.45); color: #fde68a; }
+#voltBub .vb-hist:active, #voltBub .vb-hist.on { opacity: 1; box-shadow: 0 0 12px rgba(251,191,36,.45); }
+#voltBub .vb-hist:active { transform: scale(.92); }
+#voltBub.single .vb-hist { display: none; }
+#voltTag { position: fixed; right: 0; z-index: 850; width: 30px; height: 58px; padding: 0 3px 0 0; box-sizing: border-box; border: 1px solid rgba(251,191,36,.4); border-right: 0; border-radius: 15px 0 0 15px; background: rgba(20,20,20,.72); color: #fbbf24; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transform: translateX(100%); transition: transform .4s ease, opacity .4s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#voltTag.show { opacity: .55; pointer-events: auto; transform: translateX(5px); }
+#voltTag:active { opacity: 1; }
+#voltTag svg { width: 16px; height: 16px; fill: currentColor; filter: drop-shadow(0 0 4px rgba(251,191,36,.7)); }
+#voltTag.new { animation: vtNew 1.4s ease-in-out 3; }
+@keyframes vtNew { 0%, 100% { opacity: .55; box-shadow: none; } 50% { opacity: 1; box-shadow: 0 0 14px rgba(251,191,36,.6); } }
+.lite-device #voltTag.new { animation: none; opacity: 1; }
 #faqModal .faq-body { padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; display: flex; flex-direction: column; gap: 10px; }
 .faq-item { flex: none; background: #1a1a1d; border: 1px solid #2c2c31; border-radius: 16px; overflow: hidden; transition: border-color .2s, background .2s; }
 .faq-item[open] { background: #1e1e21; border-color: rgba(251,191,36,.45); }
@@ -3065,12 +3063,17 @@ function onAppReady() {
     $v('vmEdit').onclick = function () { vmStep(1); setTimeout(function () { try { $v('vmIn').focus(); $v('vmIn').select(); } catch (e) {} }, 60); };
     $v('vmClose').onclick = voltClose;
 
-    var VB = { list: [], i: 0, ts: 0, v: null, el: null, card: null, t: null, used: false, live: false, pend: null, busy: false, touched: false, hinted: false, swipeT: 0 }, VB_MS = 25000, VB_NAV_MS = 20000, VB_MAX_AGE = 3600;
+    var VB = { list: [], i: 0, v: null, el: null, card: null, hist: null, tag: null, t: null, used: false, live: false, pend: null, busy: false, touched: false, seenTs: 0, lastPull: 0, likeBusy: false }, VB_MS = 15000, VB_TAG_MS = 20000, VB_MAX_AGE = 3600;
     function voltAgo(ts) {
         var m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
         return m < 1 ? 'щойно' : m + ' хв. тому';
     }
     var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+    var HIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>';
+    var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
+    function vbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function vbLiked(ts) { try { return localStorage.getItem('vlk_' + ts) === '1'; } catch (e) { return false; } }
+    function vbMark(ts, on) { try { if (on) localStorage.setItem('vlk_' + ts, '1'); else localStorage.removeItem('vlk_' + ts); } catch (e) {} }
     var annBusy = false;
     window.annLikeBtn = function (ts, n) {
         var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Подякувати за інформацію');
@@ -3093,75 +3096,53 @@ function onAppReady() {
         };
         return b;
     };
-    var CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', CHEV_R = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-    function vbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-    function vbLiked(ts) { try { return localStorage.getItem('vlk_' + ts) === '1'; } catch (e) { return false; } }
-    function vbMark(ts, on) { try { if (on) localStorage.setItem('vlk_' + ts, '1'); else localStorage.removeItem('vlk_' + ts); } catch (e) {} }
     function vbClean(list, one) {
         var src = (list && list.length) ? list : (one ? [one] : []), now = Math.floor(Date.now() / 1000), out = [];
         for (var q = 0; q < src.length; q++) { var x = src[q]; if (x && x.v && x.a && x.ts && now - x.ts <= VB_MAX_AGE) out.push(x); }
         out.sort(function (a, b) { return b.ts - a.ts; });
         return out;
     }
+    function vbTop() { var st = $v('timerStatus'); return st ? Math.round(st.getBoundingClientRect().bottom + 8) : 120; }
+    function vbPlace() { if (!VB.el) return; var t = vbTop(); VB.el.style.top = t + 'px'; VB.tag.style.top = t + 'px'; }
     function vbBuild() {
         var el = document.createElement('div'); el.id = 'voltBub';
-        el.innerHTML = '<div class="vb-row"><button type="button" class="vb-nav vb-prev" aria-label="Новіший показник">' + CHEV_L + '</button><div class="vb-card"></div><button type="button" class="vb-nav vb-next" aria-label="Старіший показник">' + CHEV_R + '</button></div><div class="vb-dots"></div><div class="vb-hint"></div>';
+        el.innerHTML = '<button type="button" class="vb-hist" aria-label="Попередні показники напруги">' + HIST + '<b></b></button><div class="vb-card"></div>';
         document.body.appendChild(el);
-        VB.el = el; VB.card = el.querySelector('.vb-card'); VB.prev = el.querySelector('.vb-prev'); VB.next = el.querySelector('.vb-next'); VB.dots = el.querySelector('.vb-dots'); VB.hintEl = el.querySelector('.vb-hint');
-        VB.prev.onclick = function (e) { e.stopPropagation(); vbGo(-1, this); };
-        VB.next.onclick = function (e) { e.stopPropagation(); vbGo(1, this); };
+        var tag = document.createElement('button'); tag.type = 'button'; tag.id = 'voltTag'; tag.setAttribute('aria-label', 'Показати напругу'); tag.innerHTML = BOLT;
+        document.body.appendChild(tag);
+        VB.el = el; VB.card = el.querySelector('.vb-card'); VB.hist = el.querySelector('.vb-hist'); VB.tag = tag;
+        VB.hist.onclick = function (e) { e.stopPropagation(); vbNext(this); };
         VB.card.onclick = vbClick;
-        var x0 = 0, y0 = 0, tr = false;
-        VB.card.addEventListener('touchstart', function (e) { var t = e.touches && e.touches[0]; if (!t) return; x0 = t.clientX; y0 = t.clientY; tr = true; }, { passive: true });
-        VB.card.addEventListener('touchend', function (e) {
-            if (!tr) return; tr = false;
-            var t = e.changedTouches && e.changedTouches[0]; if (!t) return;
-            var dx = t.clientX - x0, dy = t.clientY - y0;
-            if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) { VB.swipeT = Date.now(); vbGo(dx < 0 ? 1 : -1, null); }
-        }, { passive: true });
-        VB.card.addEventListener('touchcancel', function () { tr = false; }, { passive: true });
+        tag.onclick = vbOpenTag;
+        window.addEventListener('resize', vbPlace);
+        setInterval(vbTagUpdate, 30000);
     }
-    function vbRender(v, pop, dir) {
+    function vbRender(v, pop, fade) {
         if (!VB.el) return;
         VB.v = v;
         var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
         VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button>';
         VB.el.classList.toggle('single', n < 2);
-        VB.prev.disabled = VB.i <= 0; VB.next.disabled = VB.i >= n - 1;
-        if (n > 7) VB.dots.innerHTML = '<span class="vb-cnt">' + (VB.i + 1) + ' з ' + n + '</span>';
-        else { var d = ''; for (var q = 0; q < n; q++) d += '<i' + (q === VB.i ? ' class="on"' : '') + '></i>'; VB.dots.innerHTML = d; }
-        if (dir) { try { VB.card.animate([{ transform: 'translateX(' + (dir * 28) + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
+        VB.hist.querySelector('b').textContent = (VB.i + 1) + '/' + n;
+        if (fade) { try { VB.card.animate([{ opacity: .15, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
     }
-    function vbGo(d, btn) {
-        if (!VB.live || !VB.list.length) return;
-        VB.touched = true; VB.el.classList.remove('hint'); VB.hintEl.classList.remove('on');
-        var ni = Math.max(0, Math.min(VB.list.length - 1, VB.i + d));
-        if (btn) { btn.classList.add('on'); setTimeout(function () { btn.classList.remove('on'); }, 700); }
-        clearTimeout(VB.t); VB.t = setTimeout(vbHide, VB_NAV_MS);
-        if (ni === VB.i) { try { VB.card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(' + (-d * 8) + 'px)' }, { transform: 'translateX(0)' }], { duration: 200, easing: 'ease-out' }); } catch (e) {} return; }
-        VB.i = ni; VB.ts = VB.list[ni].ts;
-        vbRender(VB.list[ni], false, d);
-    }
-    function vbHint() {
-        if (VB.hinted) return; VB.hinted = true;
-        try { if (localStorage.getItem('vb_hint1') === '1') return; localStorage.setItem('vb_hint1', '1'); } catch (e) {}
-        setTimeout(function () {
-            if (!VB.live || VB.touched || VB.list.length < 2) return;
-            VB.el.classList.add('hint');
-            VB.hintEl.textContent = 'Свайпніть вбік або натисніть стрілку, щоб побачити інші показники'; VB.hintEl.classList.add('on');
-            try { VB.card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], { duration: 1600, easing: 'ease-in-out', delay: 250 }); } catch (e) {}
-            setTimeout(function () { if (VB.el) VB.el.classList.remove('hint'); if (VB.hintEl) VB.hintEl.classList.remove('on'); }, 5000);
-        }, 900);
+    function vbNext(btn) {
+        if (!VB.live || VB.list.length < 2) return;
+        VB.touched = true;
+        VB.i = (VB.i + 1) % VB.list.length; VB.v = VB.list[VB.i];
+        if (btn) { btn.classList.add('on'); setTimeout(function () { btn.classList.remove('on'); }, 600); }
+        clearTimeout(VB.t); VB.t = setTimeout(vbHide, VB_TAG_MS);
+        vbRender(VB.list[VB.i], false, true);
     }
     function vbMerge(items, pulse) {
         var cur = VB.v ? VB.v.ts : 0, newest = VB.list.length ? VB.list[0].ts : 0, gotNew = items[0].ts > newest, k = -1;
         VB.list = items; window.voltList = items; window.voltLast = items[0];
         if (VB.touched && cur) { for (var j = 0; j < items.length; j++) if (items[j].ts === cur) { k = j; break; } }
         if (k < 0) k = 0;
-        VB.i = k; VB.ts = items[k].ts;
-        vbRender(items[k], false, 0);
-        if (pulse && gotNew && k === 0) { try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {} }
+        VB.i = k;
+        if (VB.live) { VB.seenTs = Math.max(VB.seenTs, items[0].ts); vbRender(items[k], false, false); }
+        if (pulse && gotNew && k === 0 && VB.el) { try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {} }
     }
     function vbLike() {
         var v = VB.v; if (!v || VB.likeBusy || vbLiked(v.ts)) return;
@@ -3180,7 +3161,6 @@ function onAppReady() {
         }).catch(function () { VB.likeBusy = false; undo(false); });
     }
     function vbClick(e) {
-        if (Date.now() - VB.swipeT < 400) return;
         var t = e.target;
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
@@ -3196,14 +3176,24 @@ function onAppReady() {
                 VB.busy = false;
                 var items = vbClean(j && j.voltAll, j && j.volt).filter(function (x) { return x.ts !== v.ts; });
                 if (items.length) { VB.touched = true; VB.v = null; vbMerge(items, false); }
-                else { window.voltLast = null; window.voltList = null; vbHide(); }
+                else { window.voltLast = null; window.voltList = null; VB.list = []; vbHide(); }
                 if (window.catToast) window.catToast('🧹 Показник прибрано', 2200);
             });
         }).catch(function () { VB.busy = false; if (window.catToast) window.catToast('❌ Немає відповіді від сервера', 2400); });
     }
+    function vbTagUpdate() {
+        if (!VB.tag) { if (!VB.list.length) return; vbBuild(); }
+        VB.list = vbClean(VB.list);
+        var app = $v('app');
+        var on = VB.used && !VB.live && VB.list.length > 0 && !!app && app.style.display !== 'none' && !blocked();
+        if (on) VB.tag.style.top = vbTop() + 'px';
+        VB.tag.classList.toggle('show', on);
+        if (!VB.list.length) VB.tag.classList.remove('new');
+    }
     function vbHide() {
         clearTimeout(VB.t); VB.live = false;
-        if (VB.el) { VB.el.classList.remove('show'); VB.el.classList.remove('hint'); if (VB.hintEl) VB.hintEl.classList.remove('on'); }
+        if (VB.el) VB.el.classList.remove('show');
+        vbTagUpdate();
     }
     function vbTap() {
         if (VB.busy || !VB.live) return;
@@ -3215,33 +3205,52 @@ function onAppReady() {
             vbMerge(items, true);
         }).catch(function () { VB.busy = false; });
     }
-    function showVb(items) {
-        var st = $v('timerStatus'); if (!st) return;
-        var r = st.getBoundingClientRect();
+    function showVb(items, ms) {
         if (!VB.el) vbBuild();
-        VB.list = items; VB.i = 0; VB.touched = false; VB.ts = items[0].ts; VB.used = true; VB.live = true;
+        VB.list = items; VB.i = 0; VB.touched = false; VB.used = true; VB.live = true; VB.seenTs = items[0].ts;
         vbRender(items[0]);
-        VB.el.style.top = Math.round(r.bottom + 8) + 'px';
+        vbPlace();
+        VB.tag.classList.remove('show'); VB.tag.classList.remove('new');
         void VB.el.offsetWidth;
         VB.el.classList.add('show');
-        clearTimeout(VB.t);
-        VB.t = setTimeout(vbHide, VB_MS);
-        if (items.length > 1) vbHint();
+        clearTimeout(VB.t); VB.t = setTimeout(vbHide, ms || VB_MS);
+    }
+    function vbOpenTag() {
+        if (VB.live) return;
+        var items = vbClean(VB.list);
+        if (!items.length) { VB.list = []; vbTagUpdate(); return; }
+        showVb(items, VB_TAG_MS);
+        if (Date.now() - VB.lastPull > 30000) {
+            VB.lastPull = Date.now();
+            loadFeed(true).then(function (j) {
+                var it = vbClean(j && j.voltAll, j && j.volt);
+                if (!it.length) return;
+                if (VB.live) vbMerge(it, false); else VB.list = it;
+            }).catch(function () {});
+        }
     }
     window.voltBubble = function (v, list) {
         var items = vbClean(list, v);
-        if (!items.length) return;
+        if (!items.length) { VB.list = []; if (VB.live) vbHide(); else vbTagUpdate(); return; }
+        window.voltList = items; window.voltLast = items[0];
         if (VB.live) { vbMerge(items, false); return; }
-        if (VB.pend) { VB.pend = items; return; }
-        if (VB.used || items[0].ts === VB.ts) return;
-        VB.pend = items;
-        var tries = 0, tm = setInterval(function () {
-            tries++;
-            var st = $v('timerStatus'), app = $v('app');
-            if (tries > 15) { clearInterval(tm); VB.pend = null; return; }
-            if (!st || !app || app.style.display === 'none' || blocked() || !st.offsetWidth) return;
-            clearInterval(tm); var pv = VB.pend; VB.pend = null; showVb(pv);
-        }, 800);
+        if (!VB.used) {
+            VB.list = items;
+            if (VB.pend) { VB.pend = items; return; }
+            VB.pend = items;
+            var tries = 0, tm = setInterval(function () {
+                tries++;
+                var st = $v('timerStatus'), app = $v('app');
+                if (tries > 15) { clearInterval(tm); VB.pend = null; VB.used = true; vbTagUpdate(); return; }
+                if (!st || !app || app.style.display === 'none' || blocked() || !st.offsetWidth) return;
+                clearInterval(tm); var pv = VB.pend; VB.pend = null; showVb(pv, VB_MS);
+            }, 800);
+            return;
+        }
+        var fresh = items[0].ts > VB.seenTs;
+        VB.list = items;
+        vbTagUpdate();
+        if (fresh && VB.tag && VB.tag.classList.contains('show')) { VB.tag.classList.remove('new'); void VB.tag.offsetWidth; VB.tag.classList.add('new'); }
     };
 
     var PLF = document.createElement('div');
@@ -4350,10 +4359,10 @@ var CAT_CONFIG = {
     after(dur - 3400, function () { d.className = 'wx-frost'; });
   }
 
-  function snow(h) {
+  function snow(h, quiet) {
     var cv = canvas(h), g = cv.g, n = LITE ? 70 : 150, fl = [], i;
     for (i = 0; i < n; i++) fl.push({ x: Math.random() * cv.W, y: Math.random() * cv.H, r: 1 + Math.random() * 3, v: 30 + Math.random() * 60, a: Math.random() * 6.28, s: .5 + Math.random() });
-    frost(h, DUR.snow);
+    if (!quiet) frost(h, DUR.snow);
     loop(DUR.snow, function (dt, env) {
       g.clearRect(0, 0, cv.W, cv.H); g.fillStyle = '#fff';
       fl.forEach(function (f) {
@@ -4427,16 +4436,30 @@ var CAT_CONFIG = {
     }
   }
 
-  function play(k) {
+  function play(k, quiet) {
     if (RM || !DUR[k]) return;
     stop();
     cur = { dead: false, raf: 0, timers: [], undo: [] };
     var h = host(); h.innerHTML = '';
-    ({ snow: snow, rain: rain, sun: sun, wind: wind })[k](h);
+    ({ snow: snow, rain: rain, sun: sun, wind: wind })[k](h, quiet);
     after(DUR[k] + 400, stop);
   }
   window.wxPlay = play;
 
+  var queued = false, autoDone = false;
+  // Сезонний сніг при відкритті додатка (без «замороження»), раз на сесію, не частіше ніж раз на 20 хв
+  var AUTO_SNOW = true, AUTO_MONTHS = [11, 0, 1], AUTO_GAP_MIN = 20;
+  window.wxAuto = function () {
+    if (!AUTO_SNOW || autoDone || RM || LITE || queued || cur) return;
+    autoDone = true;
+    if (AUTO_MONTHS.indexOf(new Date().getMonth()) < 0) return;
+    try {
+      var last = +(localStorage.getItem('wx_auto_t') || 0);
+      if (Date.now() - last < AUTO_GAP_MIN * 60000) return;
+      localStorage.setItem('wx_auto_t', String(Date.now()));
+    } catch (e) {}
+    setTimeout(function () { if (!cur && !queued && !document.hidden) play('snow', true); }, 1500);
+  };
   var seenMem = {};
   function seen(id) { if (seenMem[id]) return true; try { return localStorage.getItem('wx_seen') === String(id); } catch (e) { return false; } }
   function mark(id) { seenMem[id] = 1; try { localStorage.setItem('wx_seen', String(id)); } catch (e) {} }
@@ -4444,7 +4467,7 @@ var CAT_CONFIG = {
   window.wxCheck = function (wx) {
     if (!wx || !wx.id || !DUR[wx.k]) return;
     if (Date.now() / 1000 - wx.ts > TTL || seen(wx.id)) return;
-    mark(wx.id);
+    mark(wx.id); queued = true;
     var tries = 0, tm = setInterval(function () {
       tries++;
       var app = $w('app');
@@ -4471,6 +4494,7 @@ var CAT_CONFIG = {
   };
 })();
 </script>
+
 
 </body>
 </html>
