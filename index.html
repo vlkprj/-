@@ -1267,7 +1267,7 @@ async function sendResetDay(day) {
                     <div style="margin-top: 12px; display: flex; gap: 8px; z-index: 10; position: relative;">
                         <button onclick="openStatusModal(${dayIdx}, ${int.startMin}, ${int.endMin})"
                                 style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; cursor: pointer;">
-                            ✏️ Редагувати
+                            Редагувати
                         </button>
                         ${(int.type === 'off' && !isEmergency && !isPartial && !isPast) ? `<button onclick="holdOff(${dayIdx}, ${int.startMin}, ${int.endMin})" title="Світло є, але можливі зміни" aria-label="Світло є, можливі зміни"
                                 style="background: rgba(251,191,36,0.1); color: #fff; border: 1px solid rgba(251,191,36,0.35); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;">
@@ -1314,12 +1314,12 @@ async function sendResetDay(day) {
                                         } else if (int.isHold) {
                         title = isPast ? "Відключення не відбулося" : "Можливі зміни";
                         desc = (isPast && hasOrig) ? `За графіком тут було відключення <b>${int.origStartStr}</b>–<b>${int.origEndStr}</b>, але світло було.` : hasOrig
-                            ? `За графіком тут відключення <b>${int.origStartStr}</b>–<b>${int.origEndStr}</b>, але світло є. Чи не почнеться воно пізніше, поки невідомо. Стежимо за ситуацією.`
+                            ? `За графіком тут відключення <b>${int.origStartStr}</b>–<b>${int.origEndStr}</b>, але світло є. Чи будуть ще якісь зміни у графіку, поки невідомо. Стежимо за ситуацією.`
                             : `Світло є, але ситуація може змінитися. Стежимо.`;
                     } else if (int.type === 'on') {
                         if (hasOrig) {
                             title = "Відключення скасовано";
-                            desc = `Заплановане відключення з <b>${int.origStartStr}</b> до <b>${int.origEndStr}</b> скасовано. У цей час буде світло ⚡️`;
+                            desc = `Заплановане відключення з <b>${int.origStartStr}</b> до <b>${int.origEndStr}</b> скасовано. У цей час світло ⚡️`;
                         } else {
                             title = "Графік скасовано";
                             desc = `Світло є з <b>${int.startStr}</b> до <b>${displayEnd}</b>.`;
@@ -3139,7 +3139,7 @@ function onAppReady() {
             if (done) return; done = true; clearTimeout(tm); VT.peek = false; VT.active = !!(r && r.ok && r.active);
             if (!r || !r.ok) { done = false; fail(); return; }
             if (!r.active) { VT.loading = false; hideCard(); if (window.catToast) window.catToast('📊 Опитування зараз немає', 2500); return; }
-            if (r.mine != null) { showResult(r, ms, 'Світло зараз є? Ось що кажуть люди:'); return; }
+            if (r.mine != null) { showResult(r, ms, 'Чи є зараз світло? Ось що кажуть люди:'); return; }
             VT.st = r; showCard();
         }).catch(function () { clearTimeout(tm); done = false; fail(); });
     };
