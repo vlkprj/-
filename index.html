@@ -425,13 +425,10 @@
     tg.expand(); tg.setHeaderColor('#060606'); tg.setBackgroundColor('#060606');
 
     const startParam = tg.initDataUnsafe?.start_param || '';
-    const ADMIN_IDS = [174448777, 109310713, 8768831184];
-    const isAdmin = ADMIN_IDS.includes(tg.initDataUnsafe?.user?.id);
+    let _adm = false; try { _adm = localStorage.getItem('adm_flag') === '1'; } catch (e) {}
+    const isAdmin = _adm;
 
-    // ===== ЧЕРГА АВТО-ПОПАПІВ (щоб не накривало все одразу) =====
-    // Правила: одночасно показується максимум один авто-елемент; між ними пауза 4 с;
-    // за одну сесію максимум 2 авто-елементи (опитування > нагадування про сповіщення > капсула напруги > підказка «підтвердили»).
-    // Усе, що юзер відкриває сам (кнопки, тег, іконки), працює без обмежень.
+
     window.UIQ = {
         hold: null, until: 0, gap: 0, n: 0, pend: { vote: true }, voteWaiting: false,
         prio: { vote: 1, promo: 2, volt: 3, crowd: 4 },
@@ -2417,6 +2414,7 @@ async function genPublish() {
 let readyDone = false;
 function onAppReady() {
     if (readyDone) return; readyDone = true;
+    gasCall({ action: 'whoami' }).then(r => { if (r && r.ok) { const f = r.admin ? '1' : '0'; let old = null; try { old = localStorage.getItem('adm_flag'); } catch (e) {} if ((old || '0') !== f) { try { localStorage.setItem('adm_flag', f); if (localStorage.getItem('adm_flag') === f) location.reload(); } catch (e) {} } } }).catch(() => {});
     try { const l = +(localStorage.getItem('np_ping') || 0); if (Date.now() - l > 6 * 3600 * 1000) { gasCall({ action: 'ping' }).then(r => { if (r.ok) localStorage.setItem('np_ping', Date.now()); }).catch(() => {}); } } catch (e) {}
     const sp = tg.initDataUnsafe?.start_param || '';
     if (sp === 'settings') openNotif(); else if (sp === 'gen' && isAdmin) openGen(); else showPromoMaybe();
