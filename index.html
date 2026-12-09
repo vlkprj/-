@@ -324,7 +324,7 @@
         <div id="toastText" style="color: #f4f4f5; font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0.3px;"></div>
         <div id="toastBy" style="display: none; margin-top: 6px; color: #a1a1aa; font-size: 12px; font-weight: 700;"></div>
     </div>
-    <div onclick="document.getElementById('toastInside').style.display='none'" style="color: #666; font-size: 26px; cursor: pointer; line-height: 1; padding-bottom: 2px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
+    <div onclick="window.closeToast && window.closeToast()" style="color: #666; font-size: 26px; cursor: pointer; line-height: 1; padding-bottom: 2px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
 </div>
 
 <div id="app" style="display: none;">
@@ -426,6 +426,60 @@
     const ADMIN_IDS = [174448777, 109310713, 8768831184];
     const isAdmin = ADMIN_IDS.includes(tg.initDataUnsafe?.user?.id);
 
+    // ===== ЧЕРГА АВТО-ПОПАПІВ (щоб не накривало все одразу) =====
+    // Правила: одночасно показується максимум один авто-елемент; між ними пауза 4 с;
+    // за одну сесію максимум 2 авто-елементи (опитування > нагадування про сповіщення > капсула напруги > підказка «підтвердили»).
+    // Усе, що юзер відкриває сам (кнопки, тег, іконки), працює без обмежень.
+    window.UIQ = {
+        hold: null, until: 0, gap: 0, n: 0, pend: { vote: true }, voteWaiting: false,
+        prio: { vote: 1, promo: 2, volt: 3, crowd: 4 },
+        free: function (who) { var t = Date.now(); if (this.hold && this.hold !== who && t < this.until) return false; return this.hold === who || t >= this.gap; },
+        take: function (who, ms, maxN) {
+            if (!this.free(who)) return false;
+            if (maxN !== undefined && this.hold !== who) { if (this.n >= maxN) return false; this.n++; }
+            this.hold = who; this.until = Date.now() + (ms || 10000); return true;
+        },
+        force: function (who, ms) { this.hold = who; this.until = Date.now() + (ms || 10000); },
+        release: function (who) { if (this.hold === who) { this.hold = null; this.until = 0; this.gap = Date.now() + (who === 'toast' ? 1500 : 4000); } },
+        setPend: function (k, v) { this.pend[k] = !!v; },
+        pendingHigher: function (who) { var p = this.prio[who] || 9; for (var k in this.pend) if (this.pend[k] && (this.prio[k] || 9) < p) return true; return false; }
+    };
+    setTimeout(function () { if (!UIQ.voteWaiting) UIQ.setPend('vote', false); }, 15000);
+    window.anyModalOpen = function () {
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
+        for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && e.style.display === 'flex') return true; }
+        return false;
+    };
+
+    // ===== РОЗМІТКА В ІНСАЙДІ (безпечна: лише дозволені теги й стилі) =====
+    window.annRender = function (el, src) {
+        el.textContent = '';
+        src = String(src || '');
+        if (!/[<>]/.test(src)) { el.textContent = src; return; }
+        var OKT = { b: 1, strong: 1, i: 1, em: 1, u: 1, s: 1, br: 1, ul: 1, ol: 1, li: 1, p: 1, div: 1, span: 1 };
+        var doc = new DOMParser().parseFromString('<body>' + src + '</body>', 'text/html');
+        (function walk(from, to) {
+            for (var n = from.firstChild; n; n = n.nextSibling) {
+                if (n.nodeType === 3) { to.appendChild(document.createTextNode(n.nodeValue)); continue; }
+                if (n.nodeType !== 1) continue;
+                var t = n.tagName.toLowerCase();
+                if (!OKT[t]) { walk(n, to); continue; }
+                var e = document.createElement(t);
+                if (t === 'div' || t === 'p' || t === 'span') {
+                    var st = n.getAttribute('style') || '';
+                    var al = /text-align\s*:\s*(left|center|right)/i.exec(st), co = /(?:^|;|\s)color\s*:\s*(#(?:[0-9a-f]{3}|[0-9a-f]{6}))(?![0-9a-f])/i.exec(st);
+                    if (al) e.style.textAlign = al[1].toLowerCase();
+                    if (co) e.style.color = co[1];
+                }
+                walk(n, e); to.appendChild(e);
+            }
+        })(doc.body, el);
+    };
+    window.closeToast = function () {
+        var t = document.getElementById('toastInside'); if (t) t.style.display = 'none';
+        clearTimeout(window.toastT2); UIQ.release('toast');
+    };
+
     // ===== ІНСАЙДЕРИ =====
     // id або username (для тих, у кого ID прихований). Перевірка на сервері дублюється в GAS (INSIDERS).
     const INSIDERS = [
@@ -437,7 +491,7 @@
         { username: 'ceyayce', label: 'Yaroslav', via: true }
     ];
     const INSIDER_LABELS = INSIDERS.map(x => x.label);
-    const SOURCE_LABELS = INSIDER_LABELS.concat(['Олександр']);
+    const SOURCE_LABELS = INSIDER_LABELS.concat(['Олександр', 'Харківобленерго']);
     const _tgUser = tg.initDataUnsafe?.user || {};
     const insiderMe = INSIDERS.find(x => (x.id && x.id === _tgUser.id) || (x.username && _tgUser.username && x.username.toLowerCase() === String(_tgUser.username).toLowerCase())) || null;
     const isInsider = !!insiderMe && !isAdmin;
@@ -492,7 +546,7 @@
                 if (!autoOpened && !seen()) { autoOpened = true; window.insOpen(); }
             };
 
-            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
+            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
             setInterval(function () {
                 const app = $i('app'), ch = $i('ch-fab'), pl = $i('pl-fab');
                 const blockedNow = MODALS.some(id => { const e = $i(id); return !!(e && e.style.display === 'flex'); });
@@ -781,7 +835,7 @@ async function sendResetDay(day) {
         if (hasAnn && confirm('В інсайді є час у квадратних дужках, він теж дає аварійне відключення. Прибрати інсайд теж?')) {
             try { await gasCall({ action: 'clear_announcement' }); } catch (e) {}
         }
-        await adminCall({ action: 'reset_day', date: date }, 'Скидаємо графік... 🔄');
+        await adminCall({ action: 'reset_day', date: date, silent: (window.smIsSilent && window.smIsSilent()) ? 1 : 0 }, 'Скидаємо графік... 🔄');
     }
 
     async function sendCleanOld() {
@@ -789,12 +843,7 @@ async function sendResetDay(day) {
         await adminCall({ action: 'clean_old', activeDates: activeDates }, 'Прибираємо сміття... 🧹');
     }
 
-    async function sendAnnouncement() {
-        const cur = globalAnnouncement ? '\n\nЗараз показується: «' + globalAnnouncement + '»' + (window.annBy ? ' (інсайд від ' + window.annBy + ')' : '') : '';
-        let text = prompt('Введи текст (або залиш пустим, щоб прибрати поточний інсайд, у т.ч. інсайдера):' + cur);
-        if (text === null) return;
-        await adminCall({ action: text ? 'set_announcement' : 'clear_announcement', text: text }, 'Оновлюємо ... 🤫');
-    }
+    async function sendAnnouncement() { if (window.openAnn) window.openAnn(); }
 
     function fetchJson(url, ms) {
         const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
@@ -936,12 +985,12 @@ async function sendResetDay(day) {
         const annVisible = !!parsedAnnouncement;
         if (window.feedStale) { window.feedStale = false; if (!parsedAnnouncement) parsedAnnouncement = 'Немає звʼязку із сервером. Показано останній збережений графік'; }
         if (parsedAnnouncement) {
-            document.getElementById('toastText').textContent = parsedAnnouncement;
+            window.annRender(document.getElementById('toastText'), parsedAnnouncement);
             {
                 const by = document.getElementById('toastBy');
                 by.textContent = '';
-                if (annVisible && data.announcementBy) {
-                    by.appendChild(document.createTextNode('👤 Інсайд від: ' + data.announcementBy));
+                if (annVisible && (data.announcementBy || data.announcementTs)) {
+                    if (data.announcementBy) by.appendChild(document.createTextNode('👤 Інсайд від: ' + data.announcementBy));
                     if (data.announcementVia) {
                         const sp = document.createElement('span');
                         sp.style.cssText = 'margin-left: 8px; opacity: .6; font-weight: 600; display: inline-flex; align-items: center; gap: 3px; vertical-align: middle;';
@@ -959,7 +1008,8 @@ async function sendResetDay(day) {
                 } else { by.style.display = 'none'; }
             }
             document.getElementById('toastInside').style.display = 'flex';
-            setTimeout(() => { document.getElementById('toastInside').style.display = 'none'; }, 12000);
+            UIQ.force('toast', 8000);
+            clearTimeout(window.toastT2); window.toastT2 = setTimeout(window.closeToast, 12000);
         }
 
         startTimerAndRender();
@@ -1134,7 +1184,16 @@ async function sendResetDay(day) {
             return merged;
         }
 
-        function generateDayHtml(rawIntervals, overrides, currentMins, isToday) {
+        function slotShareText(int, tagged) {
+            var s = int.startStr, e = int.displayEndStr, t;
+            if (int.isEmergencyBlock) t = '🔌 Відключення орієнтовно з ' + s + ' до ~' + e;
+            else if (int.isPartialBlock) t = '🌓 Часткове відключення орієнтовно з ' + s + ' до ~' + e;
+            else if (int.type === 'off') t = '🔌 Відключення орієнтовно з ' + s + ' до ~' + e;
+            else t = '💡 Світло є з ' + s + ' до ~' + e;
+            return t + (tagged || int.isHold ? '. Можливі зміни.' : '');
+        }
+
+        function generateDayHtml(rawIntervals, overrides, currentMins, isToday, tags) {
             const displayIntervals = buildDisplayIntervals(rawIntervals || [], overrides);
             let html = '';
 
@@ -1150,6 +1209,7 @@ async function sendResetDay(day) {
                 const isFuture = !isToday || (currentMins < int.startMin);
 
                 const isEmptyDay = (!rawIntervals || rawIntervals.length === 0) && (!overrides || overrides.length === 0);
+                const hasTag = (tags || []).some(tg0 => tg0.s < int.endMin && tg0.e > int.startMin);
                 let displayEnd = int.displayEndStr;
 
                 if (isEmptyDay) {
@@ -1213,6 +1273,10 @@ async function sendResetDay(day) {
                                 style="background: rgba(251,191,36,0.1); color: #fff; border: 1px solid rgba(251,191,36,0.35); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;">
                             🪄💡
                         </button>` : ''}
+                        ${(!isPast && !int.isHold && !hasTag && !isEmptyDay) ? `<button onclick="tagAdd(${dayIdx}, ${int.startMin}, ${int.endMin})" title="Додати тег «Можливі зміни» (статус не змінюється)" aria-label="Тег: можливі зміни"
+                                style="background: rgba(249,115,22,0.1); color: #fff; border: 1px solid rgba(249,115,22,0.35); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;">
+                            🖲️
+                        </button>` : ''}
                         ${(int.type === 'on' && !isEmergency && !isPartial && !isPast && !int.isHold && !isEmptyDay) ? `<button onclick="holdOn(${dayIdx}, ${int.startMin}, ${int.endMin})" title="Світло має бути, але можливі зміни" aria-label="Світло має бути, можливі зміни"
                                 style="background: rgba(251,191,36,0.1); color: #fff; border: 1px solid rgba(251,191,36,0.35); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer;">
                             ⚡️🕹️
@@ -1271,9 +1335,14 @@ async function sendResetDay(day) {
                 let canceledHtml = '';
                 if (int.isHold && !isPast) canceledHtml = (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin" role="button" onclick="event.stopPropagation(); holdClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag">можливі зміни</div>';
                 else if (int.isHold && isPast && int.origStartStr && int.origStartStr !== "Світло є") canceledHtml = '<div class="hold-tag hold-done">відключення скасовано</div>';
+                if (hasTag && !isPast && !int.isHold) canceledHtml += (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin note-tag" role="button" onclick="event.stopPropagation(); tagClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag note-tag">можливі зміни</div>';
+                const lastBlk = (i === displayIntervals.length - 1) && (!isToday || activeDates.length === 1);
+                const shareOk = !isPast && !isEmptyDay && !int.emgOpen && !lastBlk && !window.noSchedule;
+                const shareBtn = shareOk ? '<button type="button" class="slot-share" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>' : '';
+                const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '"' : '';
 
                 html += `
-                <div class="${classes}">
+                <div class="${classes}"${shareAttr}>
                     <div class="tl-head">
                         <div class="time-col ${timeColClass}">${int.startStr}</div>
                         <div class="icon-node"><div class="icon-circle">${houseSvg}</div></div>
@@ -1291,6 +1360,7 @@ async function sendResetDay(day) {
                                 ${infoIconHtml}
                             </div>
                             ${canceledHtml}
+                            ${shareBtn}
                             ${adminControls}
                         </div>
                     </div>
@@ -1351,7 +1421,7 @@ async function sendResetDay(day) {
                         var f = document.getElementById('ch-fab');
                         var o = document.getElementById('ch-overlay');
                         clearTimeout(window.chCloseTimer);
-                        chMark(); if(window.chPollRender) window.chPollRender();
+                        chMark(); var dd0 = document.getElementById('ch-dot'); if(dd0) dd0.style.display='none'; if(window.chPollRender) window.chPollRender();
                         if(f) { f.style.opacity='0'; f.style.pointerEvents='none'; f.style.transform='scale(0.5)'; }
                         if(o) { o.style.opacity='1'; o.style.pointerEvents='auto'; }
                         if(m) {
@@ -1360,12 +1430,9 @@ async function sendResetDay(day) {
                         }
                         if(isAuto === true) { window.chCloseTimer = setTimeout(window.closeCh, 5000); }
                     };
-                    if(CHN && !chSeen()) {
-                        window.changesTimer = setTimeout(function() { window.openCh(true); }, 2500);
-                    } else {
-                        var f0 = document.getElementById('ch-fab');
-                        if(f0) { f0.style.opacity='1'; f0.style.pointerEvents='auto'; f0.style.transform='scale(1)'; }
-                    }
+                    var f0 = document.getElementById('ch-fab'), d0 = document.getElementById('ch-dot');
+                    if(d0) d0.style.display = (CHN && !chSeen()) ? '' : 'none';
+                    if(f0) { f0.style.opacity='1'; f0.style.pointerEvents='auto'; f0.style.transform='scale(1)'; }
                 `.replace(/\n/g, ' ').replace(/"/g, '&quot;');
 
                 html += `
@@ -1424,6 +1491,9 @@ async function sendResetDay(day) {
                 </button>
                 <button id="cmBtn" onclick="toggleComments()" style="background: rgba(96, 165, 250, 0.12); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.3); padding: 10px 15px; border-radius: 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer;">
                     ${window.cmOff ? '💬 Увімкнути коментарі' : '💬 Вимкнути коментарі'}
+                </button>
+                <button onclick="openChat()" style="background: rgba(45, 212, 191, 0.12); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.3); padding: 10px 15px; border-radius: 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer;">
+                    🤖 Чат
                 </button>
                 <button onclick="openWx()" aria-label="Погода в додатку" style="background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); padding: 8px 14px; border-radius: 10px; font-size: 18px; line-height: 1.2; cursor: pointer;">🎛️</button>
             </div>`;
@@ -1489,7 +1559,7 @@ async function sendResetDay(day) {
                     ${globalEditBtn}
                 </div>`;
 
-            fullHtml += generateDayHtml(dayData.intervals, dayData.overrides || [], currentMins, isToday);
+            fullHtml += generateDayHtml(dayData.intervals, dayData.overrides || [], currentMins, isToday, dayData.tags || []);
         });
 
         if (activeDates.length === 1) {
@@ -1740,6 +1810,9 @@ async function sendResetDay(day) {
         <div class="sm-row" id="smEndRow" style="display: none;"><span id="smEndLbl">До якого часу</span><input type="time" id="smEnd" class="sm-time"></div>
 
         <div class="sm-row" style="margin-top: 14px;"><span>Джерело інформації</span><select id="smSrc" style="background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 14px; max-width: 55%;"><option value="">— немає —</option></select></div>
+        <input id="smSrcCustom" type="text" maxlength="24" placeholder="Своє джерело (до 24 символів)" style="display: none; width: 100%; box-sizing: border-box; margin-top: 8px; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 16px;">
+        <div class="sm-row" style="margin-top: 14px;"><span>🔕 Без сповіщень юзерам</span><div class="sw" id="smSilent" onclick="smToggleSilent()"></div></div>
+        <div id="smPrev" class="sm-pv" style="display: none;"></div>
         <button class="gbtn" id="smApply" onclick="applyStatusPick()" style="margin-top: 18px;">Застосувати</button>
         <div style="color: #aaa; font-size: 13px; font-weight: 800; cursor: pointer; text-align: center; margin-top: 16px;" onclick="smReset()">🔄 Скинути всі ручні зміни за добу</div>
         <div style="color: #666; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; letter-spacing: 1px; text-align: center; margin-top: 16px;" onclick="document.getElementById('statusModal').style.display='none'">Закрити</div>
@@ -1748,7 +1821,7 @@ async function sendResetDay(day) {
 
 <script>
 (function () {
-    var SM = { k: 'off', m: 'verify', day: 0, blk: null };
+    var SM = { k: 'off', m: 'verify', day: 0, blk: null, silent: false };
     var TYPE = { on: 'cancel', off: 'off', emg: 'emergency', part: 'partial', rest: 'restore' };
     var HINTS = {
         on: 'Світло є на вказаний час: відключення в цей проміжок скасовується.',
@@ -1796,6 +1869,7 @@ async function sendResetDay(day) {
         $s('smEndLbl').textContent = LBL[SM.k][1];
         $s('smEmgBox').style.display = SM.k === 'emg' ? 'block' : 'none';
         $s('smEndRow').style.display = (SM.k !== 'emg' || SM.m === 'eta') ? 'flex' : 'none';
+        try { smPreview(); } catch (e) {}
     }
 
     document.querySelectorAll('#smSeg .nchip').forEach(function (c) {
@@ -1810,7 +1884,7 @@ async function sendResetDay(day) {
         SM.day = (day >= 0 && day < activeDates.length) ? day : 0;
         SM.blk = (typeof sMin === 'number') ? { s: sMin, e: eMin } : null;
         var b = target();
-        SM.k = 'off'; SM.m = 'verify';
+        SM.k = 'off'; SM.m = 'verify'; SM.silent = false; if ($s('smSilent')) $s('smSilent').classList.remove('on');
         if (b && b.type === 'off') {
             SM.k = b.isEmergencyBlock ? 'emg' : 'off';
             if (b.emgMode) SM.m = b.emgMode; else if (b.isEmergencyBlock) SM.m = 'eta';
@@ -1844,39 +1918,107 @@ async function sendResetDay(day) {
         await adminCall({ action: 'add_override', date: activeDates[day], items: [{ type: 'hold', start: minsToStr(sMin), end: z }] }, 'Ставимо «можливі зміни»... ⚡️');
     };
 
-    window.applyStatusPick = async function () {
+    // дзеркало серверної логіки: залишки «можливих змін» після правки (див. splitHolds у скрипті)
+    function T24(m) { return m >= 1440 ? '24:00' : minsToStr(m); }
+    function splitHolds(ovs, ns, ne, base) {
+        function isOff(m) { return base.some(function (i) { return (i.type || i.planType || 'off') === 'off' && i.startMin <= m && m < i.endMin; }); }
+        var out = [];
+        (ovs || []).forEach(function (o) {
+            if (o.type !== 'hold' || !(o.startMin < ne && o.endMin > ns)) { out.push(o); return; }
+            var parts = [];
+            if (o.startMin < ns) parts.push([o.startMin, Math.min(o.endMin, ns)]);
+            if (o.endMin > ne) parts.push([Math.max(o.startMin, ne), o.endMin]);
+            parts.forEach(function (p) {
+                var st = p[0];
+                for (var m = p[0]; m <= p[1]; m++) {
+                    if (m === p[1] || isOff(m) !== isOff(st)) {
+                        if (m > st) out.push(Object.assign({}, o, { startMin: st, endMin: m, startStr: T24(st), endStr: T24(m), type: isOff(st) ? 'cancel' : 'hold' }));
+                        st = m;
+                    }
+                }
+            });
+        });
+        return out;
+    }
+    function sigs(a) { return JSON.stringify(a.map(function (x) { return [x.startMin, x.endMin, x.type, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); }
+    function buildItems() {
         var s = $s('smStart').value, e = $s('smEnd').value, end;
-        if (!s) return alert('Вкажи час початку');
+        if (!s) return { err: 'Вкажи час початку' };
         var sm = timeToMins(s);
         if (SM.k === 'emg' && SM.m === 'verify') end = minsToStr(EMG_END_VERIFY);
         else if (SM.k === 'emg' && SM.m === 'unknown') end = minsToStr(EMG_END_UNKNOWN);
         else end = e;
-        if (!end) return alert('Вкажи час закінчення');
+        if (!end) return { err: 'Вкажи час закінчення' };
         if (end === '23:59') end = '24:00';
-        if (SM.k === 'emg' && SM.m !== 'eta' && sm >= EMG_END_UNKNOWN) return alert('Занадто пізній старт для цього режиму. Вкажи час раніше 23:57.');
+        if (SM.k === 'emg' && SM.m !== 'eta' && sm >= EMG_END_UNKNOWN) return { err: 'Занадто пізній старт для цього режиму. Вкажи час раніше 23:57.' };
         var em = end === '24:00' ? 1440 : timeToMins(end);
-        if (sm >= em) return alert('Час початку має бути раніше за час закінчення');
-
+        if (sm >= em) return { err: 'Час початку має бути раніше за час закінчення' };
         var items = [{ type: TYPE[SM.k], start: s, end: end }];
-        var srcSel = $s('smSrc') ? $s('smSrc').value : '';
         var b = target();
         if (b && b.type === 'off' && (SM.k === 'off' || (SM.k === 'emg' && SM.m === 'eta')) && sm <= b.startMin && em < b.endMin) {
             items.push({ type: 'cancel', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
         }
-        try {
-            var dd = dbDays[activeDates[SM.day]] || {}, oo = dd.overrides || [];
-            var sg = function (arr) { return JSON.stringify(arr.map(function (x) { return [x.type, x.startMin, x.endMin, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); };
-            var addo = items.map(function (it) { return { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) }; });
-            if (sg(buildDisplayIntervals(dd.intervals || [], oo)) === sg(buildDisplayIntervals(dd.intervals || [], oo.concat(addo)))) {
-                return alert('ℹ️ Ця правка нічого не змінить у таймлайні. Перевір вибраний режим і час: можливо, там уже так. Нічого не надіслано, сповіщень не буде.');
-            }
-        } catch (e) {}
-        if (srcSel) items.forEach(function (it) { it.src = srcSel; });
-        $s('statusModal').style.display = 'none';
-        if ($s('smSrc')) $s('smSrc').value = '';
-        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items }, 'Оновлюємо статус... ⚡');
+        return { items: items, sm: sm, em: em };
+    }
+    function simulate(items) {
+        var dd = dbDays[activeDates[SM.day]] || {}, base = dd.intervals || [], oo = (dd.overrides || []).slice();
+        items.forEach(function (it) {
+            var n = { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) };
+            if (n.type !== 'hold') oo = splitHolds(oo, n.startMin, n.endMin, base);
+            oo.push(n);
+        });
+        return { before: buildDisplayIntervals(base, dd.overrides || []), after: buildDisplayIntervals(base, oo) };
+    }
+    function smPreview() {
+        var box = $s('smPrev'); if (!box) return;
+        var r = buildItems();
+        if (r.err) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        var sim = simulate(r.items), lo = Math.min(r.sm, r.em), hi = Math.max(r.sm, r.em), b = target();
+        if (b) { lo = Math.min(lo, b.startMin); hi = Math.max(hi, b.endMin); }
+        function desc(x) {
+            if (x.isEmergencyBlock) return x.emgOpen ? '⚠️ світла немає, ' + (x.emgMode === 'verify' ? 'уточнюємо' : 'час невідомий') : '⚠️ позапланове відключення';
+            if (x.isPartialBlock) return '🌓 частково';
+            if (x.type === 'off') return '🔌 відключення';
+            return x.isHold ? '💡 світло є · можливі зміни' : '💡 світло є';
+        }
+        var same = sigs(sim.before) === sigs(sim.after);
+        var lines = sim.after.filter(function (x) { return x.startMin < hi && x.endMin > lo; }).map(function (x) { return '<div>' + minsToStr(x.startMin) + '–' + T24(x.endMin) + ' ' + desc(x) + '</div>'; });
+        box.style.display = 'block';
+        box.innerHTML = '<div class="sm-pv-t">Що вийде після зміни</div>' + (same ? '<div>Нічого не зміниться, там уже так</div>' : lines.join(''));
+    }
+    ['smStart', 'smEnd'].forEach(function (id) { var el = $s(id); if (el) { el.addEventListener('input', smPreview); el.addEventListener('change', smPreview); } });
+    window.smToggleSilent = function () { SM.silent = !SM.silent; $s('smSilent').classList.toggle('on', SM.silent); };
+    window.smIsSilent = function () { return SM.silent; };
+
+    window.tagAdd = async function (day, sMin, eMin) {
+        if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates[day]) return;
+        var z = eMin >= 1440 ? '24:00' : hm(eMin);
+        if (!confirm('Додати тег «Можливі зміни» на проміжок ' + hm(sMin) + '–' + z + '?\n\nСтатус, таймер і графік НЕ змінюються. Це просто примітка для людей. Сповіщень не буде.')) return;
+        await adminCall({ action: 'add_tag', date: activeDates[day], start: minsToStr(sMin), end: z }, 'Ставимо тег... 🖲️');
     };
-    (function () { var sel = $s('smSrc'); if (!sel) return; SOURCE_LABELS.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); })();
+    window.tagClear = async function (day, sMin, eMin) {
+        if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates[day]) return;
+        var z = eMin >= 1440 ? '24:00' : hm(eMin);
+        if (!confirm('Прибрати тег «Можливі зміни» (' + hm(sMin) + '–' + z + ')?\n\nСтатус не зміниться. Сповіщень не буде.')) return;
+        await adminCall({ action: 'remove_tag', date: activeDates[day], start: minsToStr(sMin), end: z }, 'Прибираємо тег... 🧽');
+    };
+
+    window.applyStatusPick = async function () {
+        var r = buildItems(); if (r.err) return alert(r.err);
+        var items = r.items;
+        try {
+            var sim = simulate(items);
+            if (sigs(sim.before) === sigs(sim.after)) return alert('ℹ️ Ця правка нічого не змінить у таймлайні. Перевір вибраний режим і час: можливо, там уже так. Нічого не надіслано, сповіщень не буде.');
+        } catch (e) {}
+        var srcSel = $s('smSrc') ? $s('smSrc').value : '';
+        if (srcSel === '__custom') srcSel = ($s('smSrcCustom').value || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (srcSel) items.forEach(function (it) { it.src = srcSel; });
+        var silent = SM.silent ? 1 : 0;
+        $s('statusModal').style.display = 'none';
+        if ($s('smSrc')) { $s('smSrc').value = ''; $s('smSrcCustom').value = ''; $s('smSrcCustom').style.display = 'none'; }
+        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items, silent: silent }, silent ? 'Оновлюємо статус (тихо)... 🔕' : 'Оновлюємо статус... ⚡');
+    };
+    (function () { var sel = $s('smSrc'); if (!sel) return; SOURCE_LABELS.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); var c = document.createElement('option'); c.value = '__custom'; c.textContent = '✏️ Інше…'; sel.appendChild(c); sel.addEventListener('change', function () { var ci = $s('smSrcCustom'); ci.style.display = sel.value === '__custom' ? 'block' : 'none'; if (sel.value === '__custom') ci.focus(); }); })();
 })();
 </script>
 
@@ -2124,17 +2266,25 @@ async function gasCall(p) {
     } finally { clearTimeout(t); }
 }
 
-let promoTimer = null;
+let promoTimer = null, promoTry = null;
 function showPromoMaybe() {
-    try {
-        const n = +(localStorage.getItem('np_v1_n') || 0);
-        if (localStorage.getItem('np_v1_done') || n >= 2) return;
-        localStorage.setItem('np_v1_n', n + 1);
-    } catch (e) {}
-    setTimeout(() => { $g('notifPromo').style.display = 'block'; promoTimer = setTimeout(() => hidePromo(false), 14000); }, 2500);
+    try { if (localStorage.getItem('np_v1_done') || +(localStorage.getItem('np_v1_n') || 0) >= 2) return; } catch (e) {}
+    UIQ.setPend('promo', true);
+    var tries = 0; clearInterval(promoTry);
+    promoTry = setInterval(function () {
+        tries++;
+        if (tries > 45) { clearInterval(promoTry); UIQ.setPend('promo', false); return; }
+        if (tries < 3) return;
+        var app = $g('app'); if (!app || app.style.display === 'none' || document.hidden) return;
+        if (UIQ.pendingHigher('promo') || window.anyModalOpen()) return;
+        if (!UIQ.take('promo', 16000, 2)) { if (UIQ.n >= 2) { clearInterval(promoTry); UIQ.setPend('promo', false); } return; }
+        clearInterval(promoTry); UIQ.setPend('promo', false);
+        try { localStorage.setItem('np_v1_n', String(+(localStorage.getItem('np_v1_n') || 0) + 1)); } catch (e) {}
+        $g('notifPromo').style.display = 'block'; promoTimer = setTimeout(() => hidePromo(false), 14000);
+    }, 1000);
 }
 function hidePromo(done) {
-    $g('notifPromo').style.display = 'none'; clearTimeout(promoTimer);
+    $g('notifPromo').style.display = 'none'; clearTimeout(promoTimer); UIQ.release('promo');
     if (done) { try { localStorage.setItem('np_v1_done', '1'); } catch (e) {} }
 }
 
@@ -2687,6 +2837,7 @@ function onAppReady() {
     window.renderVerify = function () {
         if (window.chPollRender) window.chPollRender();
         if (window.ccSync) window.ccSync();
+        document.body.classList.toggle('no-share', !!window.verifyInfo);
         var el = $v('crowdLine'); if (!el) return;
         var v = window.verifyInfo, c = window.crowdInfo;
         if (v) {
@@ -2720,16 +2871,16 @@ function onAppReady() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
         var promo = $v('notifPromo'); if (promo && promo.style.display === 'block') return true;
         var ch = $v('ch-mod'); if (ch && ch.style.opacity === '1') return true;
-        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal') || open('faqModal');
+        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal') || open('faqModal') || open('annModal') || open('chatModal');
     }
     function waitAndShow() {
         clearInterval(VT.timer);
-        var n = 0; VT.waiting = true;
+        var n = 0; VT.waiting = true; UIQ.voteWaiting = true; UIQ.setPend('vote', true);
         VT.timer = setInterval(function () {
             n++;
-            if (n > 60) { clearInterval(VT.timer); VT.waiting = false; return; }
-            if (Date.now() - VT.t0 < 4000 || blocked()) return;
-            clearInterval(VT.timer); VT.waiting = false;
+            if (n > 60) { clearInterval(VT.timer); VT.waiting = false; UIQ.voteWaiting = false; UIQ.setPend('vote', false); return; }
+            if (Date.now() - VT.t0 < 4000 || blocked() || !UIQ.take('vote', 90000, 2)) return;
+            clearInterval(VT.timer); VT.waiting = false; UIQ.voteWaiting = false; UIQ.setPend('vote', false);
             showCard();
         }, 1000);
     }
@@ -2774,7 +2925,7 @@ function onAppReady() {
         c.appendChild(q); c.appendChild(row); c.appendChild(x); o.appendChild(c); document.body.appendChild(o);
     }
     function cmPop(text, ts) {
-        var h = $v('vcCm'); if (!h || CM_RM) return;
+        var h = $v('vcCm'), vcc = $v('voteCard'); if (!h || CM_RM || !vcc || vcc.className.indexOf('show') < 0) return;
         var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (text.charAt(0) === '⚡') b.className += ' volt';
         if (isAdmin && ts) {
             b.style.pointerEvents = 'auto';
@@ -2796,7 +2947,7 @@ function onAppReady() {
         if (CM.timer || CM_RM || !CM.on) return;
         function tick() {
             var c = $v('voteCard');
-            if (!c || c.className.indexOf('show') < 0 || document.hidden || !CM.on || !CM.list.length) return;
+            if (!c || c.className.indexOf('show') < 0 || (VT.shownAt && Date.now() - VT.shownAt < 800) || document.hidden || !CM.on || !CM.list.length) return;
             if (CM.live >= (CM_LITE ? 2 : 4)) return;
             var now = Date.now(), n = CM.list.length, k = -1;
             for (var j = 0; j < n; j++) { var q = (CM.i + j) % n; if (now - (CM.shown[CM.ts[q]] || 0) > 7000) { k = q; break; } }
@@ -2842,12 +2993,14 @@ function onAppReady() {
     function present() {
         var c = $v('voteCard'); if (!c) return;
         clearInterval(VT.timer); VT.waiting = false;
-        cmRun();
-        if (c.style.display === 'block' && c.className.indexOf('show') >= 0) return;
+        if (c.style.display === 'block' && c.className.indexOf('show') >= 0) { cmRun(); return; }
         c.className = $v('ch-fab') ? 'lift' : '';
         c.style.display = 'block';
         void c.offsetWidth;
         c.className += ' show';
+        VT.shownAt = Date.now();
+        UIQ.force('vote', 90000);
+        cmRun();
     }
     function showCard() {
         var st = VT.st; if (!st) return;
@@ -2866,7 +3019,7 @@ function onAppReady() {
     function hideCard() {
         var c = $v('voteCard'); if (!c) return;
         clearTimeout(VT.hideT);
-        cmStop();
+        cmStop(); UIQ.release('vote');
         c.className = c.className.replace(/\bshow\b/, '');
         setTimeout(function () { if (c.className.indexOf('show') < 0) c.style.display = 'none'; }, 400);
     }
@@ -2935,10 +3088,10 @@ function onAppReady() {
             VT.active = !!(r && r.ok && r.active);
             if (r && r.ok && r.active && r.slot) VT.slotSeen = r.slot;
             var willShow = !!(r && r.ok && r.active && r.mine == null && !dismissed(r.slot));
-            if (willShow) { VT.st = r; waitAndShow(); }
+            if (willShow) { VT.st = r; waitAndShow(); } else UIQ.setPend('vote', false);
             VT.ready = true;
             if (VT.active && !willShow && window.rxTeaser) window.rxTeaser();
-        }).catch(function () { VT.ready = true; });
+        }).catch(function () { VT.ready = true; UIQ.setPend('vote', false); });
     };
 
     window.voteShowResults = function (ms) {
@@ -3044,6 +3197,7 @@ function onAppReady() {
                 for (var q = CM.list.length - 1; q >= 0; q--) if (CM.list[q].indexOf('⚡ ' + VOLT.val + ' В') === 0) { CM.shown[CM.ts[q]] = Date.now(); cmPop(CM.list[q], null); break; }
                 voltClose(); cmRun();
                 if (window.catToast) window.catToast('⚡ Дякуємо! Показник додано', 2600);
+                try { loadFeed(true).then(function (j) { if (j && window.voltBubble) window.voltBubble(j.volt, j.voltAll); }).catch(function () {}); } catch (e) {}
                 return;
             }
             var e = r && r.error;
@@ -3071,6 +3225,7 @@ function onAppReady() {
     var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
     var HIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>';
     var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
+    var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     function vbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function vbLiked(ts) { try { return localStorage.getItem('vlk_' + ts) === '1'; } catch (e) { return false; } }
     function vbMark(ts, on) { try { if (on) localStorage.setItem('vlk_' + ts, '1'); else localStorage.removeItem('vlk_' + ts); } catch (e) {} }
@@ -3106,16 +3261,40 @@ function onAppReady() {
     function vbPlace() { if (!VB.el) return; var t = vbTop(); VB.el.style.top = t + 'px'; VB.tag.style.top = t + 'px'; }
     function vbBuild() {
         var el = document.createElement('div'); el.id = 'voltBub';
-        el.innerHTML = '<button type="button" class="vb-hist" aria-label="Попередні показники напруги">' + HIST + '<b></b></button><div class="vb-card"></div>';
+        el.innerHTML = '<button type="button" class="vb-hist" aria-label="Попередні показники напруги">' + HIST + '<b></b></button><div class="vb-card"></div><button type="button" class="vb-plus" aria-label="Додати показник напруги">' + PLUS + '</button>';
         document.body.appendChild(el);
         var tag = document.createElement('button'); tag.type = 'button'; tag.id = 'voltTag'; tag.setAttribute('aria-label', 'Показати напругу'); tag.innerHTML = BOLT;
         document.body.appendChild(tag);
-        VB.el = el; VB.card = el.querySelector('.vb-card'); VB.hist = el.querySelector('.vb-hist'); VB.tag = tag;
+        VB.el = el; VB.card = el.querySelector('.vb-card'); VB.hist = el.querySelector('.vb-hist'); VB.plus = el.querySelector('.vb-plus'); VB.tag = tag;
         VB.hist.onclick = function (e) { e.stopPropagation(); vbNext(this); };
+        VB.plus.onclick = function (e) { e.stopPropagation(); voltFromCapsule(); };
         VB.card.onclick = vbClick;
         tag.onclick = vbOpenTag;
         window.addEventListener('resize', vbPlace);
         setInterval(vbTagUpdate, 30000);
+    }
+    function vbSpark() {
+        if (!VB.card || window.IS_LITE || CM_RM) return;
+        var w = VB.card.offsetWidth, h = VB.card.offsetHeight; if (!w || !h) return;
+        var old = VB.card.querySelector('.vb-spark'); if (old) old.remove();
+        var NS = 'http://www.w3.org/2000/svg', rw = w - 1, rh = h - 1, rr = Math.min(18, rh / 2);
+        var Pm = 2 * (rw - 2 * rr) + 2 * (rh - 2 * rr) + 2 * Math.PI * rr;
+        var svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'vb-spark'); svg.setAttribute('width', w); svg.setAttribute('height', h);
+        svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('aria-hidden', 'true');
+        function seg(len, op, sw, off) {
+            var r = document.createElementNS(NS, 'rect');
+            r.setAttribute('x', .5); r.setAttribute('y', .5); r.setAttribute('width', rw); r.setAttribute('height', rh); r.setAttribute('rx', rr); r.setAttribute('ry', rr);
+            r.setAttribute('fill', 'none'); r.setAttribute('stroke', '#fde047'); r.setAttribute('stroke-opacity', op); r.setAttribute('stroke-width', sw); r.setAttribute('stroke-linecap', 'round');
+            r.setAttribute('stroke-dasharray', len + ' ' + (Pm - len)); r.setAttribute('stroke-dashoffset', off);
+            var a = document.createElementNS(NS, 'animate');
+            a.setAttribute('attributeName', 'stroke-dashoffset'); a.setAttribute('from', off); a.setAttribute('to', off - Pm);
+            a.setAttribute('dur', '5.5s'); a.setAttribute('repeatCount', 'indefinite');
+            r.appendChild(a); svg.appendChild(r);
+        }
+        seg(34, .14, 1.6, 0);
+        seg(5, .7, 2.2, -29);
+        VB.card.appendChild(svg);
     }
     function vbRender(v, pop, fade) {
         if (!VB.el) return;
@@ -3125,6 +3304,7 @@ function onAppReady() {
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button>';
         VB.el.classList.toggle('single', n < 2);
         VB.hist.querySelector('b').textContent = (VB.i + 1) + '/' + n;
+        vbSpark();
         if (fade) { try { VB.card.animate([{ opacity: .15, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
     }
     function vbNext(btn) {
@@ -3164,7 +3344,27 @@ function onAppReady() {
         var t = e.target;
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
-        vbTap();
+        voltFromCapsule();
+    }
+    // Відкрити меню «Повідомити напругу» з капсули. Для цього треба відповісти в опитуванні поточного відрізка.
+    function voltFromCapsule() {
+        if (VB.opening) return;
+        VB.opening = true; clearTimeout(VB.t);
+        function rearm() { VB.t = setTimeout(vbHide, VB_TAG_MS); }
+        function toast(t, ms) { if (window.catToast) window.catToast(t, ms || 2800); }
+        gasCall({ action: 'vote_get' }).then(function (r) {
+            VB.opening = false;
+            if (!r || !r.ok) { toast('⚠️ Не вдалося, спробуй ще раз', 2400); rearm(); return; }
+            if (!r.active || !r.slot) { toast('🌙 Зараз показники не приймаються', 2600); rearm(); return; }
+            if (r.mine == null) {
+                VT.st = r; vbHide(); showCard();
+                toast('Спочатку дайте відповідь в опитуванні 👆 Потім зможете додати напругу', 4200);
+                return;
+            }
+            VT.cmSlot = r.slot;
+            $v('vcVoltOpen').className = 'vc-volt-open' + ((r.expect === 'off' && !window.verifyInfo) ? ' dis' : '');
+            voltOpen(); rearm();
+        }).catch(function () { VB.opening = false; toast('⚠️ Немає звʼязку, спробуй ще раз', 2400); rearm(); });
     }
     function vbAdminDel() {
         var v = VB.v; if (!v || VB.busy) return;
@@ -3191,7 +3391,8 @@ function onAppReady() {
         if (!VB.list.length) VB.tag.classList.remove('new');
     }
     function vbHide() {
-        clearTimeout(VB.t); VB.live = false;
+        clearTimeout(VB.t); VB.live = false; UIQ.release('volt');
+        if (VB.card) { var sp = VB.card.querySelector('.vb-spark'); if (sp) sp.remove(); }
         if (VB.el) VB.el.classList.remove('show');
         vbTagUpdate();
     }
@@ -3205,8 +3406,9 @@ function onAppReady() {
             vbMerge(items, true);
         }).catch(function () { VB.busy = false; });
     }
-    function showVb(items, ms) {
+    function showVb(items, ms, plus) {
         if (!VB.el) vbBuild();
+        VB.el.classList.toggle('withplus', !!plus);
         VB.list = items; VB.i = 0; VB.touched = false; VB.used = true; VB.live = true; VB.seenTs = items[0].ts;
         vbRender(items[0]);
         vbPlace();
@@ -3219,7 +3421,8 @@ function onAppReady() {
         if (VB.live) return;
         var items = vbClean(VB.list);
         if (!items.length) { VB.list = []; vbTagUpdate(); return; }
-        showVb(items, VB_TAG_MS);
+        UIQ.force('volt', VB_TAG_MS + 1000);
+        showVb(items, VB_TAG_MS, true);
         if (Date.now() - VB.lastPull > 30000) {
             VB.lastPull = Date.now();
             loadFeed(true).then(function (j) {
@@ -3241,9 +3444,10 @@ function onAppReady() {
             var tries = 0, tm = setInterval(function () {
                 tries++;
                 var st = $v('timerStatus'), app = $v('app');
-                if (tries > 15) { clearInterval(tm); VB.pend = null; VB.used = true; vbTagUpdate(); return; }
+                if (tries > 60 || (UIQ.n >= 2 && !UIQ.hold)) { clearInterval(tm); VB.pend = null; VB.used = true; vbTagUpdate(); return; }
                 if (!st || !app || app.style.display === 'none' || blocked() || !st.offsetWidth) return;
-                clearInterval(tm); var pv = VB.pend; VB.pend = null; showVb(pv, VB_MS);
+                if (UIQ.pendingHigher('volt') || !UIQ.take('volt', VB_MS + 1500, 2)) return;
+                clearInterval(tm); var pv = VB.pend; VB.pend = null; showVb(pv, VB_MS, false);
             }, 800);
             return;
         }
@@ -3405,7 +3609,7 @@ function onAppReady() {
 
     function ccModalOpen() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
         for (var i = 0; i < ids.length; i++) { var e = $v(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -3418,7 +3622,7 @@ function onAppReady() {
     var ccPoll = setInterval(function () {
         ccTicks++;
         if (CC.autoDone || ccTicks > 480) { clearInterval(ccPoll); return; }
-        if (document.hidden || ccModalOpen()) { ccPrevTop = null; return; }
+        if (document.hidden || ccModalOpen() || UIQ.pendingHigher('crowd') || (!UIQ.free('crowd') && UIQ.hold !== 'crowd')) { ccPrevTop = null; return; }
         var b = ccBadge();
         if (!b || !ccData()) { ccPrevTop = null; return; }
         var hd = document.querySelector('.sticky-header'), top = hd ? hd.getBoundingClientRect().bottom : 0, r = b.getBoundingClientRect();
@@ -3426,6 +3630,7 @@ function onAppReady() {
         ccPrevTop = r.top;
         if (!stable) return;
         if (r.top < top + 4 || r.bottom + 70 > window.innerHeight) return;
+        if (!UIQ.take('crowd', 6500, 1)) { if (UIQ.n >= 1 && !UIQ.hold) clearInterval(ccPoll); return; }
         clearInterval(ccPoll);
         ccStart();
     }, 250);
@@ -4130,7 +4335,7 @@ var CAT_CONFIG = {
     }, 1000);
 
     function modalOpen() {
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal'];
+        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
         for (var i = 0; i < ids.length; i++) { var e = $c(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -4495,6 +4700,193 @@ var CAT_CONFIG = {
 })();
 </script>
 
+
+
+<style id="v2css">
+/* ---- коментарі-хмарки: ніяких хмарок, поки картка не відкрилась ---- */
+#voteCard:not(.show) #vcCm, #voteCard:not(.show) .vc-bub { visibility: hidden !important; animation: none !important; }
+
+/* ---- сайд-тег напруги: матеріальніший ---- */
+#voltTag { width: 32px; border: 2px solid rgba(251,191,36,.7); border-right: 0; background: rgba(26,23,15,.92); box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); }
+#voltTag.show { opacity: .8; }
+#voltTag svg { width: 17px; height: 17px; }
+@keyframes vtNew { 0%, 100% { opacity: .8; box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); } 50% { opacity: 1; box-shadow: -4px 0 18px rgba(251,191,36,.7), inset 0 0 10px rgba(251,191,36,.3); } }
+
+/* ---- капсула: плюсик і електрончик ---- */
+#voltBub .vb-plus { display: none; flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: rgba(20,20,20,.7); border: 2px solid rgba(251,191,36,.6); color: #fbbf24; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
+#voltBub.withplus .vb-plus { display: inline-flex; }
+#voltBub .vb-plus svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+#voltBub .vb-plus:active { transform: scale(.92); box-shadow: 0 0 12px rgba(251,191,36,.45); }
+#voltBub.show .vb-plus { pointer-events: auto; }
+#voltBub .vb-spark { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 3px rgba(253,224,71,.7)); }
+
+/* ---- тег «можливі зміни» (без зміни статусу) і share ---- */
+.interval-col { position: relative; }
+.slot-share { position: absolute; right: 2px; top: 8px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: rgba(255,255,255,.3); cursor: pointer; transition: color .25s, background .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.slot-share.hl { color: rgba(255,255,255,.95); background: rgba(255,255,255,.14); }
+body.no-share .tl-item.active-now .slot-share { display: none; }
+
+/* ---- інсайд з розміткою ---- */
+#toastText ul, #toastText ol { margin: 6px 0; padding-left: 20px; }
+#toastText li { margin: 2px 0; }
+#toastText p, #toastText div { margin: 0 0 4px; }
+
+/* ---- модалка статусу: прев'ю ---- */
+.sm-pv { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.18); font-size: 13px; line-height: 1.5; color: #ddd; }
+.sm-pv-t { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; color: #888; margin-bottom: 4px; }
+
+/* ---- редактор інсайду ---- */
+.am-card { background: #111; border: 1px solid #333; border-radius: 20px; padding: 18px 18px 16px; width: 100%; max-width: 420px; max-height: 94vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); box-sizing: border-box; }
+.am-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.am-tools button { min-width: 38px; height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.am-tools button:active { background: rgba(255,255,255,.2); }
+.am-tools .am-sw { width: 28px; min-width: 28px; height: 28px; padding: 0; border-radius: 50%; margin: 4px 2px; }
+#amText { display: block; width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; background: #1a1a1a; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; font-family: inherit; font-size: 16px; line-height: 1.45; outline: none; }
+#amText:focus { border-color: rgba(168,85,247,.6); }
+.am-lbl { margin: 12px 0 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; color: #888; }
+#amPrev { min-height: 36px; padding: 12px 14px; border-radius: 14px; background: #111; border: 1px solid #333; color: #f4f4f5; font-size: 14px; line-height: 1.4; word-break: break-word; }
+#amPrev ul, #amPrev ol { margin: 6px 0; padding-left: 20px; }
+#amPrev p, #amPrev div { margin: 0 0 4px; }
+.am-alt { display: block; width: 100%; margin-top: 10px; padding: 11px; border-radius: 14px; border: 1px solid rgba(217,70,59,.35); background: rgba(217,70,59,.1); color: #f0867d; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+</style>
+
+
+<div id="annModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box;">
+    <div class="am-card">
+        <h3 style="margin: 0; font-weight: 900; font-size: 18px; color: #c084fc;">🤫 Інсайд</h3>
+        <div id="amCur" style="margin-top: 6px; font-size: 12px; color: #888; line-height: 1.4;"></div>
+        <div class="am-tools" id="amTools">
+            <button type="button" data-a="b" aria-label="Жирний"><b>B</b></button>
+            <button type="button" data-a="i" aria-label="Курсив"><i>I</i></button>
+            <button type="button" data-a="u" aria-label="Підкреслений"><u>U</u></button>
+            <button type="button" data-a="ul" aria-label="Список">• Список</button>
+            <button type="button" data-a="left" aria-label="Вліво">⇤</button>
+            <button type="button" data-a="center" aria-label="По центру">↔</button>
+            <button type="button" data-a="right" aria-label="Вправо">⇥</button>
+            <button type="button" class="am-sw" data-c="#fbbf24" style="background:#fbbf24" aria-label="Жовтий"></button>
+            <button type="button" class="am-sw" data-c="#f87171" style="background:#f87171" aria-label="Червоний"></button>
+            <button type="button" class="am-sw" data-c="#4ade80" style="background:#4ade80" aria-label="Зелений"></button>
+            <button type="button" class="am-sw" data-c="#60a5fa" style="background:#60a5fa" aria-label="Синій"></button>
+            <button type="button" class="am-sw" data-c="#ffffff" style="background:#ffffff" aria-label="Білий"></button>
+        </div>
+        <textarea id="amText" maxlength="1500" placeholder="Текст інсайду…"></textarea>
+        <div style="margin-top: 6px; font-size: 12px; color: #777; line-height: 1.4;">Виділи текст і натисни кнопку. Час відключення у форматі [18:00-19:00] працює як і раніше.</div>
+        <div class="am-lbl">Так це побачать люди</div>
+        <div id="amPrev"></div>
+        <button class="gbtn" id="amSave" type="button" style="margin-top: 14px;">Опублікувати</button>
+        <button class="am-alt" id="amClear" type="button">Прибрати поточний інсайд</button>
+        <div style="color: #666; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; letter-spacing: 1px; text-align: center; margin-top: 16px;" onclick="document.getElementById('annModal').style.display='none'">Закрити</div>
+    </div>
+</div>
+
+<div id="chatModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box;">
+  <div style="background:#111; border:1px solid #333; border-radius:22px; width:100%; max-width:460px; max-height:94vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.5); overflow:hidden;">
+    <div style="padding:20px 22px 14px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-weight:900; font-size:19px; color:#2dd4bf;">🤖 Бот у чаті</h3>
+        <div onclick="document.getElementById('chatModal').style.display='none'" style="color:#666; font-size:34px; cursor:pointer; line-height:1; padding:0 5px;">&times;</div>
+    </div>
+    <div style="padding:4px 22px 20px; overflow-y:auto; text-align:left;">
+        <div class="nrow"><div><b>🤖 Бот пише в чат</b><span>Головний вимикач. Якщо вимкнено, бот у чаті мовчить зовсім</span></div><div class="sw" id="chSwOn" onclick="chatSet('on')"></div></div>
+        <div class="nrow"><div><b>⚡️ Напруга</b><span>«Напруга: 215 В, вулиця (5 хв. тому)». Не частіше ніж раз на 10 хв, пачки показників підряд ігноруються</span></div><div class="sw" id="chSwVolt" onclick="chatSet('volt')"></div></div>
+        <div class="nrow"><div><b>💡 Новий графік</b><span>«Зʼявився графік відключень на завтра»</span></div><div class="sw" id="chSwPub" onclick="chatSet('pub')"></div></div>
+        <div class="nrow"><div><b>🕑 Відключення за 10 хв</b><span>«Приблизно через 10 хвилин може бути відключення»</span></div><div class="sw" id="chSwWarn" onclick="chatSet('warn')"></div></div>
+        <div class="nrow"><div><b>🌙 Тиха ніч</b><span>З 23:00 до 06:30 бот мовчить. Виняток: новий графік (надходить без звуку)</span></div><div class="sw" id="chSwNight" onclick="chatSet('night')"></div></div>
+        <div id="chMsg" style="min-height:20px; margin-top:12px; font-size:13px; color:#aaa; text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+    // ----- SHARE по слоту: тиха іконка справа, на мить підсвічується -----
+    document.addEventListener('click', function (e) {
+        var t = e.target, btn = t && t.closest ? t.closest('.slot-share') : null; if (!btn) return;
+        e.stopPropagation();
+        btn.classList.add('hl'); setTimeout(function () { btn.classList.remove('hl'); }, 450);
+        var it = btn.closest('.tl-item'), txt = '';
+        try { txt = decodeURIComponent((it && it.getAttribute('data-share')) || ''); } catch (x) {}
+        if (!txt) return;
+        var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
+        setTimeout(function () { try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); } }, 220);
+    }, false);
+
+    // ----- РЕДАКТОР ІНСАЙДУ -----
+    var $a = function (id) { return document.getElementById(id); };
+    function amPrev() { if (window.annRender) window.annRender($a('amPrev'), $a('amText').value); if (!$a('amText').value.trim()) $a('amPrev').textContent = ''; }
+    function amSel() { var t = $a('amText'); return { t: t, s: t.selectionStart, e: t.selectionEnd, v: t.value }; }
+    function amPut(from, to, text, cs, ce) {
+        var t = $a('amText'), v = t.value;
+        t.value = v.slice(0, from) + text + v.slice(to);
+        t.focus(); try { t.setSelectionRange(cs, ce); } catch (x) {}
+        amPrev();
+    }
+    function amWrap(open, close) {
+        var o = amSel(), mid = o.v.slice(o.s, o.e), txt = open + mid + close;
+        amPut(o.s, o.e, txt, o.s + open.length, o.s + open.length + mid.length);
+    }
+    function amList() {
+        var o = amSel(), s = o.s, e = o.e;
+        var ls = o.v.lastIndexOf('\n', s - 1) + 1, le = o.v.indexOf('\n', e); if (le < 0) le = o.v.length;
+        var lines = o.v.slice(ls, le).split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!lines.length) lines = [''];
+        var html = '<ul>' + lines.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
+        amPut(ls, le, html, ls + html.length, ls + html.length);
+    }
+    $a('amTools').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+        var a = b.getAttribute('data-a'), c = b.getAttribute('data-c');
+        if (c) amWrap('<span style="color:' + c + '">', '</span>');
+        else if (a === 'b') amWrap('<b>', '</b>');
+        else if (a === 'i') amWrap('<i>', '</i>');
+        else if (a === 'u') amWrap('<u>', '</u>');
+        else if (a === 'ul') amList();
+        else if (a === 'left' || a === 'center' || a === 'right') amWrap('<div style="text-align:' + a + '">', '</div>');
+    });
+    $a('amText').addEventListener('input', amPrev);
+    window.openAnn = function () {
+        if (typeof isAdmin === 'undefined' || !isAdmin) return;
+        $a('amText').value = (typeof globalAnnouncement !== 'undefined' && globalAnnouncement) ? globalAnnouncement : '';
+        $a('amCur').textContent = (typeof globalAnnouncement !== 'undefined' && globalAnnouncement) ? ('Зараз показується' + (window.annBy ? ' (інсайд від ' + window.annBy + ')' : '') + '. Збереження замінить його.') : 'Зараз інсайду немає.';
+        amPrev();
+        $a('annModal').style.display = 'flex';
+    };
+    $a('amSave').onclick = async function () {
+        var txt = $a('amText').value.trim();
+        if (!txt) { if (!confirm('Текст порожній. Прибрати поточний інсайд?')) return; $a('annModal').style.display = 'none'; await adminCall({ action: 'clear_announcement' }, 'Оновлюємо ... 🤫'); return; }
+        $a('annModal').style.display = 'none';
+        await adminCall({ action: 'set_announcement', text: txt }, 'Оновлюємо ... 🤫');
+    };
+    $a('amClear').onclick = async function () {
+        if (!confirm('Прибрати поточний інсайд (у т.ч. від інсайдера)?')) return;
+        $a('annModal').style.display = 'none';
+        await adminCall({ action: 'clear_announcement' }, 'Оновлюємо ... 🤫');
+    };
+
+    // ----- НАЛАШТУВАННЯ БОТА В ЧАТІ -----
+    var CH = { on: 1, volt: 1, pub: 1, warn: 1, night: 1 }, chBusy = false;
+    var SW = { on: 'chSwOn', volt: 'chSwVolt', pub: 'chSwPub', warn: 'chSwWarn', night: 'chSwNight' };
+    function chRender() {
+        Object.keys(SW).forEach(function (k) { var e = $a(SW[k]); if (e) { e.classList.toggle('on', !!CH[k]); if (k !== 'on') e.parentNode.style.opacity = CH.on ? '' : '.4'; } });
+    }
+    window.openChat = async function () {
+        if (typeof isAdmin === 'undefined' || !isAdmin) return;
+        $a('chatModal').style.display = 'flex'; $a('chMsg').textContent = 'Завантаження…';
+        try {
+            var r = await gasCall({ action: 'chat_cfg_get' });
+            if (r && r.ok) { CH = r.cfg; chRender(); $a('chMsg').textContent = r.quiet ? '🌙 Зараз тиха ніч (23:00–06:30)' : ''; } else $a('chMsg').textContent = '⚠️ Не вдалося завантажити';
+        } catch (e) { $a('chMsg').textContent = '⚠️ Не вдалося завантажити'; }
+    };
+    window.chatSet = async function (k) {
+        if (chBusy) return;
+        var old = Object.assign({}, CH), p = {}; CH[k] = CH[k] ? 0 : 1; p[k] = CH[k]; chRender(); chBusy = true; $a('chMsg').textContent = 'Зберігаю…';
+        try {
+            var r = await gasCall({ action: 'chat_cfg_set', cfg: p });
+            if (r && r.ok) { CH = r.cfg; chRender(); $a('chMsg').textContent = '✅ Збережено'; } else { CH = old; chRender(); $a('chMsg').textContent = '⚠️ Не збережено'; }
+        } catch (e) { CH = old; chRender(); $a('chMsg').textContent = '⚠️ Немає відповіді від сервера'; }
+        chBusy = false;
+    };
+})();
+</script>
 
 </body>
 </html>
