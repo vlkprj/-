@@ -1001,11 +1001,9 @@ async function sendResetDay(day) {
                         by.appendChild(sp);
                     }
                     {
-                        const lab = document.createElement('span'); lab.style.minWidth = '0';
-                        while (by.firstChild) lab.appendChild(by.firstChild);
-                        by.appendChild(lab);
-                        if (data.announcementTs && window.annLikeBtn) by.appendChild(window.annLikeBtn(data.announcementTs, +result.insLk || 0));
-                        by.style.display = 'flex'; by.style.alignItems = 'center'; by.style.justifyContent = 'flex-start'; by.style.gap = '12px';
+                        const hasLab = !!by.firstChild;
+                        if (data.announcementTs && window.annLikeBtn) { const lk = window.annLikeBtn(data.announcementTs, +result.insLk || 0); lk.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(lk); }
+                        by.style.display = 'block'; by.style.marginTop = hasLab ? '6px' : '10px';
                     }
                 } else { by.style.display = 'none'; }
             }
@@ -1340,7 +1338,7 @@ async function sendResetDay(day) {
                 if (hasTag && !isPast && !int.isHold) canceledHtml += (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin note-tag" role="button" onclick="event.stopPropagation(); tagClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag note-tag">можливі зміни</div>';
                 const lastBlk = (i === displayIntervals.length - 1) && (!isToday || activeDates.length === 1);
                 const shareOk = !isPast && !isEmptyDay && !int.emgOpen && !lastBlk && !window.noSchedule;
-                const shareBtn = shareOk ? '<button type="button" class="slot-share" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>' : '';
+                const shareBtn = shareOk ? '<button type="button" class="slot-share" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>' : '';
                 const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '"' : '';
 
                 html += `
@@ -2652,11 +2650,11 @@ function onAppReady() {
 .faq-a { margin: 0 14px; padding: 14px 0 16px; border-top: 1px solid rgba(255,255,255,.08); font-size: 15px; line-height: 1.65; color: #d4d4d8; }
 .faq-a p { margin: 0 0 12px; }
 .faq-a p:last-child { margin-bottom: 0; }
-.ann-like { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 20px; min-width: 20px; padding: 0; margin: -2px 0; box-sizing: border-box; justify-content: center; border-radius: 0; background: none; border: 0; color: #a1a1aa; font-size: 12px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ann-like { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; min-width: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.22); color: #c4c4cc; font-size: 13px; font-weight: 800; font-family: inherit; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .ann-like i { font-style: normal; line-height: 1; }
 .ann-like i:empty { display: none; }
 .ann-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ann-like.on { color: #ef4444; }
+.ann-like.on { color: #ef4444; background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.5); }
 .ann-like.on svg { fill: #ef4444; }
 .ann-like.pop svg { animation: vbPop .4s ease-out; }
 .hold-tag.hold-admin { cursor: pointer; padding: 5px 10px; -webkit-tap-highlight-color: transparent; }
@@ -4740,8 +4738,9 @@ var CAT_CONFIG = {
 #voltBub .vb-spark { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 3px rgba(253,224,71,.7)); }
 
 /* ---- тег «можливі зміни» (без зміни статусу) і share ---- */
-.slot-share { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; margin: -6px -6px -6px 2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
-.slot-share svg { display: block; width: 18px; height: 18px; }
+.slot-share { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
+.slot-share::after { content: ''; position: absolute; top: -12px; bottom: -12px; left: -10px; right: -12px; }
+.slot-share svg { display: block; width: 14px; height: 14px; }
 .slot-share.hl { color: #fff; }
 .tl-head .time-col.sh-hl, .time-col.sh-hl { opacity: .55; transition: opacity .15s; }
 body.no-share .tl-item.active-now .slot-share { display: none; }
