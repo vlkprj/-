@@ -416,6 +416,9 @@
         Підтримати
     </a>
 </div>
+<div class="source-text" style="font-size: 13px; color: #888; margin-bottom: 25px; line-height: 1.4; padding: 0 10px;">
+        <b style="color: #aaa;">Джерела:</b> Харківобленерго, Сергій Д., Віта, Олександр, V.S, Yaroslav та інші інсайдери Валківського чатіку
+    </div>
 <div onclick="document.getElementById('infoModal').style.display='flex'" style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#777;cursor:pointer;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Інформація</div>
 
 </div>
@@ -4804,7 +4807,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
             <button type="button" class="am-sw" data-c="#ffffff" style="background:#ffffff" aria-label="Білий"></button>
         </div>
         <textarea id="amText" maxlength="1500" placeholder="Текст інсайду…"></textarea>
-        <div style="margin-top: 6px; font-size: 12px; color: #777; line-height: 1.4;">Виділи текст і натисни кнопку. Час відключення у форматі [18:00-19:00] працює як і раніше.</div>
+        <div style="margin-top: 6px; font-size: 12px; color: #777; line-height: 1.4;">...</div>
         <div class="am-lbl">Так це побачать люди</div>
         <div id="amPrev"></div>
         <button class="gbtn" id="amSave" type="button" style="margin-top: 14px;">Опублікувати</button>
@@ -4821,7 +4824,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
     </div>
     <div style="padding:4px 22px 20px; overflow-y:auto; text-align:left;">
         <div class="nrow"><div><b>🤖 Бот пише в чат</b><span>Головний вимикач. Якщо вимкнено, бот у чаті мовчить зовсім</span></div><div class="sw" id="chSwOn" onclick="chatSet('on')"></div></div>
-        <div class="nrow"><div><b>⚡️ Напруга</b><span>«Напруга: 215 В, вулиця (5 хв. тому)». Не частіше ніж раз на 10 хв, пачки показників підряд ігноруються</span></div><div class="sw" id="chSwVolt" onclick="chatSet('volt')"></div></div>
+        <div class="nrow"><div><b>⚡️ Напруга</b><span>«Напруга: 215 В, вулиця (5 хв. тому)». Не частіше ніж раз на 10 хв</span></div><div class="sw" id="chSwVolt" onclick="chatSet('volt')"></div></div>
         <div class="nrow"><div><b>💡 Новий графік</b><span>«Зʼявився графік відключень на завтра»</span></div><div class="sw" id="chSwPub" onclick="chatSet('pub')"></div></div>
         <div class="nrow"><div><b>🕑 Відключення за 10 хв</b><span>«Приблизно через 10 хвилин може бути відключення»</span></div><div class="sw" id="chSwWarn" onclick="chatSet('warn')"></div></div>
         <div class="nrow"><div><b>🌙 Тиха ніч</b><span>З 23:00 до 06:30 бот мовчить. Виняток: новий графік (надходить без звуку)</span></div><div class="sw" id="chSwNight" onclick="chatSet('night')"></div></div>
