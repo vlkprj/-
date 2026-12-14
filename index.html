@@ -449,7 +449,7 @@
         return false;
     };
 
-    // ===== РОЗМІТКА В ІНСАЙДІ (безпечна: лише дозволені теги й стилі) =====
+    
     window.annRender = function (el, src) {
         el.textContent = '';
         src = String(src || '');
@@ -478,8 +478,8 @@
         clearTimeout(window.toastT2); UIQ.release('toast');
     };
 
-    // ===== ІНСАЙДЕРИ =====
-    // id або username (для тих, у кого ID прихований). Перевірка на сервері дублюється в GAS (INSIDERS).
+    
+    
     const INSIDERS = [
         { id: 5219307509, label: 'Сергій Д' },
         { id: 5643928884, label: 'V.S' },
@@ -523,7 +523,7 @@
             window.insClose = function () { $i('insModal').style.display = 'none'; };
             window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insText').focus(); };
             fab.onclick = function () { hintDone = true; window.insOpen(); };
-            // джерело (лише для тих, у кого via: true)
+            
             let viaMode = '';
             const viaVal = () => insiderMe.via ? (viaMode === '__custom' ? $i('insViaIn').value.replace(/\s+/g, ' ').trim() : viaMode) : '';
             function viaRefresh() {
@@ -704,8 +704,8 @@ allMascots.forEach(src => {
     img.src = src;
 });
 
-const MASCOT_EXTRA = { confused: './catconfusedvid.webp', haunt: './cathauntingvid.webp', flash: './catOFFflashlight.webp' };
-const mascotExtra = { confused: null, haunt: null, flash: null };
+const MASCOT_EXTRA = { confused: './catconfusedvid.webp', flash: './catOFFflashlight.webp' };
+const mascotExtra = { confused: null, flash: null };
 const _probeCbs = {};
 let mascotBase = '', mascotSwapping = false;
 function probeExtra(kind, cb) {
@@ -727,7 +727,7 @@ function probeExtra(kind, cb) {
     } catch (e) { done(false); }
     setTimeout(() => done(false), 10000);
 }
-window.mascotProbeAll = () => { probeExtra('haunt'); probeExtra('confused'); probeExtra('flash'); };
+window.mascotProbeAll = () => { probeExtra('confused'); probeExtra('flash'); };
 
 function showMascotSrc(base) {
     const img = document.getElementById('mascotImg'), loader = document.getElementById('mascotLoader');
@@ -736,8 +736,8 @@ function showMascotSrc(base) {
     img.style.display = 'none';
     img.onload = () => { loader.style.display = 'none'; img.style.display = 'block'; };
     img.onerror = () => {
-        if (base === MASCOT_EXTRA.confused || base === MASCOT_EXTRA.haunt) {
-            if (base === MASCOT_EXTRA.confused) mascotExtra.confused = false; else mascotExtra.haunt = false;
+        if (base === MASCOT_EXTRA.confused) {
+            mascotExtra.confused = false;
             mascotSwapping = false;
             currentMascotState = null;
         }
@@ -761,24 +761,14 @@ function applyMascot(kind, confused) {
     showMascotSrc(base);
 }
 
-function hauntLaser(ms) {
-    var d = document.createElement('div'), im = document.getElementById('mascotImg');
-    d.style.cssText = 'position:fixed;z-index:946;width:7px;height:7px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 8px 3px rgba(255,40,40,.85);pointer-events:none;transition:left .13s linear,top .13s linear;';
-    document.body.appendChild(d);
-    function mv() { var r = im.getBoundingClientRect(); d.style.left = (r.left + r.width * (.15 + Math.random() * .7)) + 'px'; d.style.top = (r.bottom - 22 + Math.random() * 16) + 'px'; }
-    mv(); var iv = setInterval(mv, 130);
-    setTimeout(function () { clearInterval(iv); d.remove(); }, ms);
-}
 window.mascotSwapTap = () => {
     if (mascotSwapping || window.catFxBusy || document.hidden) return false;
     const img = document.getElementById('mascotImg');
     if (!img || img.style.display === 'none' || !img.getAttribute('src')) return false;
     const CFG = window.CAT_CONFIG || {};
-    const hauntP = 1 / (CFG.mascotHauntEvery || 50);
     const slotP = (CFG.mascotSwapChance == null ? 0.35 : CFG.mascotSwapChance) * 0.6 / 2;
     let kind = null;
-    if (mascotExtra.haunt === true && Math.random() < hauntP) kind = 'haunt';
-    else {
+    {
         const cand = [];
         if (mascotExtra.confused === true && currentMascotState !== 'confused') cand.push('confused');
         if (mascotExtra.flash === true && currentMascotState === 'off' && !/flashlight/i.test(mascotBase)) cand.push('flash');
@@ -792,7 +782,6 @@ window.mascotSwapTap = () => {
     const pre = new Image();
     pre.onload = () => {
         img.src = url;
-        if (kind === 'haunt') hauntLaser(ms);
         setTimeout(() => {
             mascotSwapping = false;
             if (currentMascotState === 'placeholder' || !mascotBase) return;
@@ -877,7 +866,7 @@ async function sendResetDay(day) {
         throw lastErr;
     }
 
-    const ADMIN_ERR = { busy: 'сервер зайнятий', auth: 'не пройшла перевірка Telegram, відкрий додаток заново', forbidden: 'немає прав', unknown: 'невідома дія', bad_request: 'некоректні дані' };
+    const ADMIN_ERR = { volt_banned: 'можливість передавати напругу обмежена', busy: 'сервер зайнятий', auth: 'не пройшла перевірка Telegram, відкрий додаток заново', forbidden: 'немає прав', unknown: 'невідома дія', bad_request: 'некоректні дані' };
 
     async function adminCall(payload, text) {
         document.getElementById('app').style.display = 'none';
@@ -902,8 +891,9 @@ async function sendResetDay(day) {
         window.crowdInfo = result.crowd || null;
         window.voltLast = result.volt || null;
         window.voltList = result.voltAll || null;
+        window.shareCounts = result.shares || {};
         if (window.voltBubble) window.voltBubble(window.voltLast, window.voltList);
-        if (window.wxCheck) window.wxCheck(result.wx);
+        if (window.wxCheck && !window.feedStale) window.wxCheck(result.wx);
         window.cmOff = !!result.cmOff;
         window.insFeed = { off: result.insOff };
         if (window.insApply) window.insApply(result.insOff);
@@ -998,7 +988,11 @@ async function sendResetDay(day) {
                     }
                     {
                         const hasLab = !!by.firstChild;
-                        if (data.announcementTs && window.annLikeBtn) { const lk = window.annLikeBtn(data.announcementTs, +result.insLk || 0); lk.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(lk); }
+                        if (data.announcementTs && window.annLikeBtn) {
+                            const lk = window.annLikeBtn(data.announcementTs, +result.insLk || 0);
+                            lk.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(lk);
+                            if (window.annShareBtn) { const sh = window.annShareBtn(data.announcementTs, +result.insShares || 0); sh.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(sh); }
+                        }
                         by.style.display = 'block'; by.style.marginTop = hasLab ? '6px' : '10px';
                     }
                 } else { by.style.display = 'none'; }
@@ -1020,6 +1014,7 @@ async function sendResetDay(day) {
             let minuteMap = new Array(1440).fill('on');
             let baseMap = new Array(1440).fill('on');
             let modeMap = new Array(1440).fill('');
+                let labelMap = new Array(1440).fill('Позапланове');
             let holdMap = new Array(1440).fill(0);
             let srcMap = new Array(1440).fill('');
 
@@ -1057,6 +1052,7 @@ async function sendResetDay(day) {
                 overrides.forEach(ov => {
                     for (let i = ov.startMin; i < ov.endMin; i++) {
                         modeMap[i] = (ov.type === 'emergency' && ov.emgMode) ? ov.emgMode : '';
+                        if (ov.type === 'emergency') labelMap[i] = ov.emgLabel || 'Позапланове';
                         holdMap[i] = ov.type === 'hold' ? 1 : 0;
                         srcMap[i] = ov.src || '';
                         if (ov.type === 'restore') minuteMap[i] = baseMap[i];
@@ -1074,7 +1070,7 @@ async function sendResetDay(day) {
             function getMergeState(st, idx) {
                 if (st === 'on' && holdMap[idx]) return 'hold';
                 if (st === 'replaced_on') return 'on';
-                if (st === 'emergency') return 'emergency' + (modeMap[idx] || '');
+                if (st === 'emergency') return 'emergency' + (modeMap[idx] || '') + (labelMap[idx] === 'Аварійне' ? '|A' : '|P');
                 return st;
             }
 
@@ -1104,7 +1100,9 @@ async function sendResetDay(day) {
 
                     let ms = current.mergeState || '';
                     let isEmergencyBlock = (ms.indexOf('emergency') === 0);
-                    let emgMode = isEmergencyBlock ? ms.slice(9) : '';
+                    let emgState = isEmergencyBlock ? ms.slice(9) : '';
+                    let emgLabel = isEmergencyBlock ? (emgState.endsWith('|A') ? 'Аварійне' : 'Позапланове') : '';
+                    let emgMode = isEmergencyBlock ? emgState.replace(/\|[AP]$/, '') : '';
                     let isPartialBlock = (ms === 'partial');
                     let isHold = (ms === 'hold');
                     let finalType = isEmergencyBlock ? 'off' : (isHold ? 'on' : ms);
@@ -1164,6 +1162,7 @@ async function sendResetDay(day) {
                         type: finalType,
                         isEmergencyBlock: isEmergencyBlock,
                         emgMode: emgMode,
+                        emgLabel: emgLabel,
                         emgOpen: isEmergencyBlock && !!emgMode && current.endMin === 1440,
                         isPartialBlock: isPartialBlock,
                         isHold: isHold,
@@ -1226,7 +1225,7 @@ async function sendResetDay(day) {
 
                 let badgeHtml = '';
                 if (isEmergency) {
-                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning} ПОЗАПЛАНОВЕ</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning} ${int.emgLabel || 'ПОЗАПЛАНОВЕ'}</div></div>`;
                 } else if (isPartial) {
                     badgeHtml = `<div class="badge-row"><div class="badge partial">🌓 ЧАСТКОВО</div></div>`;
                 } else if (int.type === 'off') {
@@ -1299,7 +1298,7 @@ async function sendResetDay(day) {
                                 ? `Замість планових ${int.origStartStr}–${int.origEndStr}<br>Світла немає з <b>${int.startStr}</b>. ${openTail}`
                                 : `Замість планових ${int.origStartStr}–${int.origEndStr}<br>Відключення діє з <b>${int.startStr}</b> ${approxTo} <b>${displayEnd}</b>.`;
                         } else {
-                            title = "Позапланове відключення";
+                            title = (int.emgLabel || "Позапланове") + " відключення";
                             desc = int.emgOpen
                                 ? `Світла немає з <b>${int.startStr}</b>. ${openTail}`
                                 : `Світла немає з <b>${int.startStr}</b> ${approxTo} <b>${displayEnd}</b>.`;
@@ -1334,8 +1333,10 @@ async function sendResetDay(day) {
                 if (hasTag && !isPast && !int.isHold) canceledHtml += (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin note-tag" role="button" onclick="event.stopPropagation(); tagClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag note-tag">можливі зміни</div>';
                 const lastBlk = (i === displayIntervals.length - 1) && (!isToday || activeDates.length === 1);
                 const shareOk = !isPast && !isEmptyDay && !int.emgOpen && !lastBlk && !window.noSchedule;
-                const shareBtn = shareOk ? '<button type="button" class="slot-share" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>' : '';
-                const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '"' : '';
+                const shareId = activeDates[dayIdx] + '|' + int.startMin + '|' + int.endMin + '|' + stateClass;
+                const shareN = (window.shareCounts || {})['slot:' + shareId] || 0;
+                const shareBtn = shareOk ? '<button type="button" class="slot-share" data-share-id="' + encodeURIComponent(shareId) + '" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i class="slot-share-count">' + (shareN || '') + '</i></button>' : '';
+                const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '" data-share-id="' + encodeURIComponent(shareId) + '"' : '';
 
                 html += `
                 <div class="${classes}"${shareAttr}>
@@ -1455,7 +1456,7 @@ async function sendResetDay(day) {
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><path d="M12 7v5l4 2"></path></svg>
                 </div>
                 <style>@keyframes digestPulse { 0% { transform: scale(0.95); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.5; } 100% { transform: scale(0.95); opacity: 1; } }</style>
-                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="${jsPayload}" style="display:none;">
+                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP
                 `;
             }
 
@@ -1794,6 +1795,7 @@ async function sendResetDay(day) {
         <div class="sm-row"><span id="smStartLbl">З якого часу</span><input type="time" id="smStart" class="sm-time"></div>
 
         <div id="smEmgBox" style="display: none;">
+            <div class="sm-row" style="margin-top:12px;"><span>Назва відключення</span><select id="smEmgLabel" style="background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:10px;padding:8px 10px;font-family:inherit;font-size:14px;"><option value="Позапланове">Позапланове</option><option value="Аварійне">Аварійне</option></select></div>
             <div style="font-size: 13px; font-weight: 800; color: #aaa; margin: 14px 0 0;">Що показувати в таймері:</div>
             <div class="nchips" id="smEmg" style="margin: 8px 0 0;">
                 <div class="nchip" data-m="verify" style="min-width: 0;">⟳ Уточнюємо</div>
@@ -1816,7 +1818,7 @@ async function sendResetDay(day) {
 
 <script>
 (function () {
-    var SM = { k: 'off', m: 'verify', day: 0, blk: null, silent: false };
+    var SM = { k: 'off', m: 'verify', label: 'Позапланове', day: 0, blk: null, silent: false };
     var TYPE = { on: 'cancel', off: 'off', emg: 'emergency', part: 'partial', rest: 'restore' };
     var HINTS = {
         on: 'Світло є на вказаний час: відключення в цей проміжок скасовується.',
@@ -1882,8 +1884,10 @@ async function sendResetDay(day) {
         SM.k = 'off'; SM.m = 'verify'; SM.silent = false; if ($s('smSilent')) $s('smSilent').classList.remove('on');
         if (b && b.type === 'off') {
             SM.k = b.isEmergencyBlock ? 'emg' : 'off';
+            if (b.isEmergencyBlock) SM.label = b.emgLabel || 'Позапланове';
             if (b.emgMode) SM.m = b.emgMode; else if (b.isEmergencyBlock) SM.m = 'eta';
         } else if (b && b.isPartialBlock) SM.k = 'part';
+        $s('smEmgLabel').value = SM.label;
         $s('smCtx').textContent = (b ? 'Проміжок ' + hm(b.startMin) + '–' + (b.endMin >= 1440 ? '24:00' : hm(b.endMin)) + ' · ' : '') + activeDates[SM.day].toLowerCase() + (SM.day === 0 ? ' (сьогодні)' : ' (завтра)');
         defaults(); render();
         $s('statusModal').style.display = 'flex';
@@ -1913,7 +1917,6 @@ async function sendResetDay(day) {
         await adminCall({ action: 'add_override', date: activeDates[day], items: [{ type: 'hold', start: minsToStr(sMin), end: z }] }, 'Ставимо «можливі зміни»... ⚡️');
     };
 
-    // дзеркало серверної логіки: залишки «можливих змін» після правки (див. splitHolds у скрипті)
     function T24(m) { return m >= 1440 ? '24:00' : minsToStr(m); }
     function splitHolds(ovs, ns, ne, base) {
         function isOff(m) { return base.some(function (i) { return (i.type || i.planType || 'off') === 'off' && i.startMin <= m && m < i.endMin; }); }
@@ -1935,7 +1938,7 @@ async function sendResetDay(day) {
         });
         return out;
     }
-    function sigs(a) { return JSON.stringify(a.map(function (x) { return [x.startMin, x.endMin, x.type, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); }
+    function sigs(a) { return JSON.stringify(a.map(function (x) { return [x.startMin, x.endMin, x.type, x.isEmergencyBlock ? ((x.emgMode || 'e') + ':' + (x.emgLabel || 'Позапланове')) : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); }
     function buildItems() {
         var s = $s('smStart').value, e = $s('smEnd').value, end;
         if (!s) return { err: 'Вкажи час початку' };
@@ -1949,6 +1952,7 @@ async function sendResetDay(day) {
         var em = end === '24:00' ? 1440 : timeToMins(end);
         if (sm >= em) return { err: 'Час початку має бути раніше за час закінчення' };
         var items = [{ type: TYPE[SM.k], start: s, end: end }];
+        if (SM.k === 'emg') items[0].label = $s('smEmgLabel').value === 'Аварійне' ? 'Аварійне' : 'Позапланове';
         var b = target();
         if (b && b.type === 'off' && (SM.k === 'off' || (SM.k === 'emg' && SM.m === 'eta')) && sm <= b.startMin && em < b.endMin) {
             items.push({ type: 'cancel', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
@@ -1958,7 +1962,7 @@ async function sendResetDay(day) {
     function simulate(items) {
         var dd = dbDays[activeDates[SM.day]] || {}, base = dd.intervals || [], oo = (dd.overrides || []).slice();
         items.forEach(function (it) {
-            var n = { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) };
+            var n = { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end), emgLabel: it.label || 'Позапланове' };
             if (n.type !== 'hold') oo = splitHolds(oo, n.startMin, n.endMin, base);
             oo.push(n);
         });
@@ -2011,7 +2015,7 @@ async function sendResetDay(day) {
         var silent = SM.silent ? 1 : 0;
         $s('statusModal').style.display = 'none';
         if ($s('smSrc')) { $s('smSrc').value = ''; $s('smSrcCustom').value = ''; $s('smSrcCustom').style.display = 'none'; }
-        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items, silent: silent }, silent ? 'Оновлюємо статус (тихо)... 🔕' : 'Оновлюємо статус... ⚡');
+        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items, silent: silent, notifyStatus: SM.k === 'on' ? 1 : 0 }, silent ? 'Оновлюємо статус (тихо)... 🔕' : 'Оновлюємо статус... ⚡');
     };
     (function () { var sel = $s('smSrc'); if (!sel) return; SOURCE_LABELS.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); var c = document.createElement('option'); c.value = '__custom'; c.textContent = '✏️ Інше…'; sel.appendChild(c); sel.addEventListener('change', function () { var ci = $s('smSrcCustom'); ci.style.display = sel.value === '__custom' ? 'block' : 'none'; if (sel.value === '__custom') ci.focus(); }); })();
 })();
@@ -2245,6 +2249,10 @@ async function sendResetDay(day) {
         <button class="gbtn" id="gPub" onclick="genPublish()" disabled>🚀 Опублікувати в каналі</button>
         <div id="gStats" style="margin-top:18px; font-size:13px; color:#aaa; line-height:1.6;"></div>
         <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:13px; font-weight:900; color:#fbbf24; margin-bottom:8px;">⚡️ Контроль показників напруги</div>
+            <div id="gVoltUsers" style="font-size:12px; color:#aaa;">Завантажуємо…</div>
+        </div>
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
             <div style="font-size:13px; font-weight:900; color:#d8b4fe; margin-bottom:8px;">👤 Інсайдери</div>
             <div id="gIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
         </div>
@@ -2352,9 +2360,29 @@ async function insToggle(i) {
     if (x.on && !confirm('Вимкнути спецдоступ для «' + x.label + '»?')) return;
     try { const r = await gasCall({ action: 'insider_set', label: x.label, on: x.on ? 0 : 1 }); if (r && r.ok) { window.insList = r.list; insRender(); } else alert('❌ Не збережено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
+async function voltUsersLoad() {
+    const host = $g('gVoltUsers'); if (!host) return;
+    try {
+        const r = await gasCall({ action: 'volt_users' });
+        if (!r || !r.ok) { host.textContent = 'Не вдалося завантажити'; return; }
+        host.innerHTML = (r.users || []).map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);">
+          <div style="min-width:0;"><div style="color:#eee;font-weight:700;">${String(x.name || 'Без імені').replace(/[&<>"]/g,'')}</div>
+          <div style="color:#777;line-height:1.4;">ID ${x.id} · ${x.count} показн. · ${x.value} В, ${String(x.street || '').replace(/[&<>"]/g,'')}</div></div>
+          <button onclick="voltUserSet('${x.id}',${x.banned ? 0 : 1})" style="flex:none;border:1px solid ${x.banned ? 'rgba(34,197,94,.35)' : 'rgba(239,68,68,.35)'};background:${x.banned ? 'rgba(34,197,94,.1)' : 'rgba(239,68,68,.1)'};color:${x.banned ? '#4ade80' : '#f87171'};border-radius:9px;padding:7px 9px;font-size:11px;font-weight:800;">${x.banned ? 'Розблокувати' : 'Обмежити'}</button>
+        </div>`).join('') || 'Показників ще немає';
+    } catch (e) { host.textContent = 'Не вдалося завантажити'; }
+}
+async function voltUserSet(id, on) {
+    if (on && !confirm('Обмежити цьому користувачу можливість передавати напругу?')) return;
+    try {
+        const r = await gasCall({ action: 'volt_user_set', id: id, on: on });
+        if (r && r.ok) voltUsersLoad(); else alert('Не вдалося змінити обмеження');
+    } catch (e) { alert('Немає відповіді від сервера'); }
+}
 async function openGen() {
     $g('genModal').style.display = 'flex';
     insLoad();
+    voltUsersLoad();
     const days = window.allDays || {}, keys = Object.keys(days).sort((a, b) => (days[b].updatedAt || '').localeCompare(days[a].updatedAt || ''));
     $g('gChips').innerHTML = keys.map(k => `<div class="nchip" data-k="${k}" onclick="genRender('${k}')">${k}</div>`).join('') || '<div style="color:#888;font-size:13px;">Графіків ще немає</div>';
     if (keys.length) genRender(keys[0]);
@@ -2418,7 +2446,7 @@ function onAppReady() {
     const sp = tg.initDataUnsafe?.start_param || '';
     if (sp === 'settings') openNotif(); else if (sp === 'gen' && isAdmin) openGen(); else showPromoMaybe();
     if (window.voteInit) window.voteInit();
-    if (window.wxAuto) window.wxAuto();
+
 }
 </script>
 
@@ -2467,7 +2495,7 @@ function onAppReady() {
 .crowd-card .cc-t { display: flex; flex-direction: column; min-width: 0; }
 .crowd-card .cc-a { font-size: 13px; font-weight: 800; line-height: 1.25; color: #e4e4e7; white-space: nowrap; }
 .crowd-card .cc-a b { color: #fff; font-weight: 900; }
-.crowd-card .cc-b { font-size: 11px; font-weight: 700; line-height: 1.25; color: #9a9aa3; white-space: nowrap; }
+.crowd-card .cc-b { font-size: 11px; font-weight: 400; line-height: 1.25; color: #9a9aa3; white-space: nowrap; }
 .crowd-card .cl-chev { width: 12px; height: 12px; margin-left: 9px; flex-shrink: 0; opacity: 0.55; }
 
 .crowd-card .cc-go { color: #fff; font-weight: 800; border-bottom: 1px solid rgba(255, 255, 255, 0.45); }
@@ -2499,7 +2527,7 @@ function onAppReady() {
 #voteCard.show { opacity: 1; -webkit-transform: translateY(0); transform: translateY(0); }
 .vc-top { display: flex; align-items: flex-start; justify-content: space-between; }
 .vc-tag { font-size: 11px; font-weight: 900; color: var(--c-yellow); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
-.vc-ctx { font-size: 12px; font-weight: 700; color: #999; margin-bottom: 3px; }
+.vc-ctx { font-size: 12px; font-weight: 400; color: #999; margin-bottom: 3px; }
 .vc-q { font-size: 16px; font-weight: 800; color: #fff; line-height: 1.35; }
 .vc-x { background: none; border: none; color: #777; font-size: 30px; line-height: 1; padding: 0 2px 0 12px; margin: -6px -4px 0 0; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
 .vc-btns { display: flex; margin-top: 14px; }
@@ -2626,12 +2654,15 @@ function onAppReady() {
 #voltBub { position: fixed; left: 50%; width: min(350px, calc(100vw - 16px)); box-sizing: border-box; z-index: 900; display: flex; align-items: center; gap: 8px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; -webkit-tap-highlight-color: transparent; }
 #voltBub.single { width: min(300px, calc(100vw - 32px)); }
 #voltBub.show { opacity: 1; transform: translate(-50%, 0); }
-#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 46px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; }
+#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 82px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; }
 #voltBub.show .vb-card, #voltBub.show .vb-hist { pointer-events: auto; cursor: pointer; }
 #voltBub .vb-t { display: block; min-width: 0; }
 #voltBub .vb-l1 { display: block; font-size: 14px; font-weight: 800; color: #fde68a; }
 #voltBub .vb-l2 { display: block; font-size: 12px; font-weight: 500; color: #e6d48a; overflow-wrap: anywhere; }
 #voltBub .vb-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; line-height: 1; }
+#voltBub .vb-share { position:absolute; right:43px; top:50%; transform:translateY(-50%); pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; gap:3px; flex:none; border:0; padding:4px 2px; background:transparent; color:#888; font:inherit; cursor:pointer; }
+#voltBub .vb-share i { font-style:normal; font-size:9px; color:#777; }
+#voltBub .vb-share:active { color:#fff; }
 #voltBub .vb-like { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 14px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 #voltBub .vb-like i { font-style: normal; line-height: 1; }
 #voltBub .vb-like i:empty { display: none; }
@@ -2921,7 +2952,7 @@ function onAppReady() {
         var o = document.createElement('div');
         o.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:10060;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);';
         var c = document.createElement('div');
-        c.style.cssText = 'background:#111;border:1px solid #333;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);';
+        c.style.cssText = 'background:#111;border:1px solid #333;border-radius:18px;padding:18px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);';
         var q = document.createElement('div'); q.style.cssText = 'color:#d4d4d8;font-size:14px;line-height:1.4;margin-bottom:16px;word-break:break-word;'; q.textContent = '«' + text + '»';
         var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;';
         function btn(emoji, cap, mute) {
@@ -2933,7 +2964,8 @@ function onAppReady() {
             b.onclick = function (ev) { ev.stopPropagation(); o.remove(); done(mute); };
             return b;
         }
-        row.appendChild(btn('🗑️🤐', 'видалити + мут 24 год', true));
+        row.appendChild(btn('🗑️🤐', 'мут на 7 днів', 'week'));
+        row.appendChild(btn('🔒', 'мут назавжди', 'forever'));
         row.appendChild(btn('🗑️', 'лише видалити', false));
         var x = document.createElement('div'); x.textContent = 'Скасувати'; x.style.cssText = 'margin-top:14px;color:#71717a;font-size:13px;font-weight:700;cursor:pointer;';
         x.onclick = function (ev) { ev.stopPropagation(); o.remove(); };
@@ -2948,7 +2980,9 @@ function onAppReady() {
             b.onclick = function () {
                 function doDel(mute) {
                     var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
-                    b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute ? 1 : 0 }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут на 24 год', 2600); }).catch(function () {});
+                    b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || 0 }).then(function (r) {
+                        if (r && r.muted && window.catToast) window.catToast(r.duration === 'forever' ? '🔒 Автор отримав безстроковий мут' : '🔇 Автор отримав мут на 7 днів', 2600);
+                    }).catch(function () {});
                 }
                 if (text.charAt(0) === '⚡') { if (confirm('Приховати «' + text + '»?')) doDel(false); return; }
                 cmChoose(text, doDel);
@@ -3233,7 +3267,7 @@ function onAppReady() {
             }
             var e = r && r.error;
             if (e === 'cool') { try { localStorage.setItem('vt_vv_t', String(Date.now() - (300 - ((r && r.wait) || 300)) * 1000)); } catch (x) {} }
-            var map = { range: 'Введіть значення від 120 до 280 В', street: 'Оберіть вулицю зі списку', outage: 'Поки світла немає, показник не приймається', cool: 'Наступний показник через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Зараз це вимкнено', novote: 'Спочатку проголосуй в опитуванні' };
+            var map = { range: 'Введіть значення від 120 до 280 В', street: 'Оберіть вулицю зі списку', outage: 'Поки світла немає, показник не приймається', cool: 'Наступний показник через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', volt_banned: 'Можливість передавати показники напруги обмежена адміністратором', off: 'Зараз це вимкнено', novote: 'Спочатку проголосуй в опитуванні' };
             vmStep(1);
             $v('vmMsg').textContent = map[e] || (r && r.stale ? 'Опитування вже змінилося' : 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + (e || 'no response') + ']' : ''));
         }).catch(function () { VOLT.busy = false; $v('vmYes').textContent = 'Так, надіслати'; vmStep(1); $v('vmMsg').textContent = 'Не вийшло, спробуй ще раз'; });
@@ -3279,6 +3313,19 @@ function onAppReady() {
                 annBusy = false;
                 if (r && r.ok) { cnt = r.n; draw(false); } else undo(r && r.error === 'own');
             }).catch(function () { annBusy = false; undo(false); });
+        };
+        return b;
+    };
+    window.annShareBtn = function (ts, n) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'ann-share'; b.setAttribute('aria-label', 'Поділитися інсайдом');
+        var cnt = Math.max(0, +n || 0);
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i>' + (cnt || '') + '</i>';
+        b.onclick = function (e) {
+            e.stopPropagation();
+            gasCall({ action: 'share', kind: 'insight', id: String(ts) }).then(function (r) { if (r && r.ok) { cnt = r.n; b.querySelector('i').textContent = cnt || ''; } }).catch(function () {});
+            var txt = ''; try { txt = ($v('toastText') || {}).innerText || ''; } catch (x) {}
+            var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
+            try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); }
         };
         return b;
     };
@@ -3331,7 +3378,9 @@ function onAppReady() {
         if (!VB.el) return;
         VB.v = v;
         var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
+        var shN = (window.shareCounts || {})['volt:' + v.ts] || 0;
         VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
+            + '<button type="button" class="vb-share" aria-label="Поділитися показником"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i>' + (shN || '') + '</i></button>'
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button>';
         VB.el.classList.toggle('single', n < 2);
         VB.hist.querySelector('b').textContent = (VB.i + 1) + '/' + n;
@@ -3355,6 +3404,17 @@ function onAppReady() {
         if (VB.live) { VB.seenTs = Math.max(VB.seenTs, items[0].ts); vbRender(items[k], false, false); }
         if (pulse && gotNew && k === 0 && VB.el) { try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {} }
     }
+    function vbShare() {
+        var v = VB.v; if (!v) return;
+        var counter = VB.card && VB.card.querySelector('.vb-share i');
+        if (counter) counter.textContent = String((parseInt(counter.textContent, 10) || 0) + 1);
+        gasCall({ action: 'share', kind: 'volt', id: String(v.ts) }).then(function (r) {
+            if (r && r.ok && counter) counter.textContent = r.n || '';
+        }).catch(function () {});
+        var txt = '⚡️ Напруга: ' + (+v.v) + ' В · ' + v.a;
+        var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
+        try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (e) { window.open(url, '_blank'); }
+    }
     function vbLike() {
         var v = VB.v; if (!v || VB.likeBusy || vbLiked(v.ts)) return;
         VB.likeBusy = true;
@@ -3373,18 +3433,21 @@ function onAppReady() {
     }
     function vbClick(e) {
         var t = e.target;
+        if (t && t.closest && t.closest('.vb-share')) { e.stopPropagation(); vbShare(); return; }
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
         voltFromCapsule();
     }
-    // Відкрити меню «Повідомити напругу» з капсули. Для цього треба відповісти в опитуванні поточного відрізка.
+    
     function voltFromCapsule() {
         if (VB.opening) return;
         VB.opening = true; clearTimeout(VB.t);
-        function rearm() { VB.t = setTimeout(vbHide, VB_TAG_MS); }
+        if (VB.plus) { VB.plus.classList.add('loading'); VB.plus.setAttribute('aria-busy', 'true'); }
+        function rearm() { if (VB.plus) { VB.plus.classList.remove('loading'); VB.plus.removeAttribute('aria-busy'); } VB.t = setTimeout(vbHide, VB_TAG_MS); }
         function toast(t, ms) { if (window.catToast) window.catToast(t, ms || 2800); }
         gasCall({ action: 'vote_get' }).then(function (r) {
             VB.opening = false;
+            if (VB.plus) { VB.plus.classList.remove('loading'); VB.plus.removeAttribute('aria-busy'); }
             if (!r || !r.ok) { toast('⚠️ Не вдалося, спробуй ще раз', 2400); rearm(); return; }
             if (!r.active || !r.slot) { toast('🌙 Зараз показники не приймаються', 2600); rearm(); return; }
             if (r.mine == null) {
@@ -3916,7 +3979,6 @@ var CAT_CONFIG = {
     tap9Ms: 1500,
 
     mascotSwapChance: 0.35,
-    mascotHauntEvery: 50,
     mascotSwapMs: 3200
 };
 </script>
@@ -4307,7 +4369,7 @@ var CAT_CONFIG = {
     function replayIfConfused() {
         var img = $c('mascotImg');
         if (!img || img.style.display === 'none' || !img.getAttribute('src')) return;
-        if (!/cat(haunting|confused)vid|catonlight|catoffflashlight/i.test(img.getAttribute('src') || '')) return;
+        if (!/catconfusedvid|catonlight|catoffflashlight/i.test(img.getAttribute('src') || '')) return;
         var n = Date.now(); if (n - lastReplay < 700) return; lastReplay = n;
         img.src = img.src.split('?')[0] + '?v=' + n;
     }
@@ -4528,9 +4590,16 @@ var CAT_CONFIG = {
 .wx-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 8px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #ddd; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .wx-btn span { font-size: 34px; line-height: 1.1; }
 .wx-btn:active { background: rgba(251,191,36,.15); border-color: rgba(251,191,36,.5); }
+
+.crowd-line .cl-txt, .crowd-line .cl-a { font-weight: 500; }
+@media (max-width: 380px) {
+  .interval { font-size: 16px; }
+  .badge-modifier { font-size: 11px; font-weight: 600; }
+  .slot-share-count { font-size: 9px; }
+}
 </style>
 
-<div id="wxModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+<div id="wxModal"  style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
     <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 360px; padding: 22px 20px 18px; box-sizing: border-box; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
         <div style="text-align: center; font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 8px;">🎛️ Погода в додатку</div>
         <div style="text-align: center; font-size: 12px; color: #999; line-height: 1.45; margin-bottom: 16px;">Ефект побачать усі, хто відкриє додаток протягом 30 хвилин. По одному разу на людину, кілька секунд.</div>
@@ -4683,8 +4752,8 @@ var CAT_CONFIG = {
   window.wxPlay = play;
 
   var queued = false, autoDone = false;
-  // Сезонний сніг при відкритті додатка (без «замороження»), раз на сесію, не частіше ніж раз на 20 хв
-  var AUTO_SNOW = true, AUTO_MONTHS = [11, 0, 1], AUTO_GAP_MIN = 20;
+  
+  var AUTO_SNOW = false, AUTO_MONTHS = [], AUTO_GAP_MIN = 20;
   window.wxAuto = function () {
     if (!AUTO_SNOW || autoDone || RM || LITE || queued || cur) return;
     autoDone = true;
@@ -4734,41 +4803,49 @@ var CAT_CONFIG = {
 
 
 <style id="v2css">
-/* ---- коментарі-хмарки: ніяких хмарок, поки картка не відкрилась ---- */
+
 #voteCard:not(.show) #vcCm, #voteCard:not(.show) .vc-bub { visibility: hidden !important; animation: none !important; }
 
-/* ---- сайд-тег напруги: матеріальніший ---- */
+
 #voltTag { width: 32px; border: 2px solid rgba(251,191,36,.7); border-right: 0; background: rgba(26,23,15,.92); box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); }
 #voltTag.show { opacity: .8; }
 #voltTag svg { width: 17px; height: 17px; }
 @keyframes vtNew { 0%, 100% { opacity: .8; box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); } 50% { opacity: 1; box-shadow: -4px 0 18px rgba(251,191,36,.7), inset 0 0 10px rgba(251,191,36,.3); } }
 
-/* ---- капсула: плюсик і електрончик ---- */
+
 #voltBub .vb-plus { display: none; flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: rgba(20,20,20,.7); border: 2px solid rgba(251,191,36,.6); color: #fbbf24; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
 #voltBub.withplus .vb-plus { display: inline-flex; }
 #voltBub .vb-plus svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 #voltBub .vb-plus:active { transform: scale(.92); box-shadow: 0 0 12px rgba(251,191,36,.45); }
+#voltBub .vb-plus.loading { pointer-events: none; color: transparent; position: relative; }
+#voltBub .vb-plus.loading svg { opacity: 0; }
+#voltBub .vb-plus.loading::after { content: ''; position: absolute; width: 16px; height: 16px; border: 2px solid rgba(251,191,36,.25); border-top-color: #fbbf24; border-radius: 50%; animation: miniSpin .65s linear infinite; }
 #voltBub.show .vb-plus { pointer-events: auto; }
 #voltBub .vb-spark { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 3px rgba(253,224,71,.7)); }
 
-/* ---- тег «можливі зміни» (без зміни статусу) і share ---- */
-.slot-share { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
+
+.slot-share { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: none; min-width: 14px; height: 18px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
+.slot-share-count, .ann-share i { font-style: normal; font-size: 9px; line-height: 1; font-weight: 600; color: #777; }
+.ann-share { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-left: 9px; padding: 4px 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; background: rgba(255,255,255,.035); color: #999; font: inherit; cursor: pointer; vertical-align: middle; }
+.ann-share svg { flex: none; }
+.ann-share:active { color: #fff; background: rgba(255,255,255,.1); }
+
 .slot-share::after { content: ''; position: absolute; top: -12px; bottom: -12px; left: -10px; right: -12px; }
 .slot-share svg { display: block; width: 14px; height: 14px; }
 .slot-share.hl { color: #fff; }
 .tl-head .time-col.sh-hl, .time-col.sh-hl { opacity: .55; transition: opacity .15s; }
 body.no-share .tl-item.active-now .slot-share { display: none; }
 
-/* ---- інсайд з розміткою ---- */
+
 #toastText ul, #toastText ol { margin: 6px 0; padding-left: 20px; }
 #toastText li { margin: 2px 0; }
 #toastText p, #toastText div { margin: 0 0 4px; }
 
-/* ---- модалка статусу: прев'ю ---- */
+
 .sm-pv { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.18); font-size: 13px; line-height: 1.5; color: #ddd; }
 .sm-pv-t { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; color: #888; margin-bottom: 4px; }
 
-/* ---- редактор інсайду ---- */
+
 .am-card { background: #111; border: 1px solid #333; border-radius: 20px; padding: 18px 18px 16px; width: 100%; max-width: 420px; max-height: 94vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); box-sizing: border-box; }
 .am-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
 .am-tools button { min-width: 38px; height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -4831,11 +4908,19 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 
 <script>
 (function () {
-    // ----- SHARE по слоту: іконка поряд з (i) + тап по годині (не плутаємо зі скролом) -----
+    
     function doShare(it, hlEl) {
         var txt = ''; try { txt = decodeURIComponent((it && it.getAttribute('data-share')) || ''); } catch (x) {}
         if (!txt) return;
         if (hlEl) { hlEl.classList.add(hlEl.classList.contains('slot-share') ? 'hl' : 'sh-hl'); setTimeout(function () { hlEl.classList.remove('hl'); hlEl.classList.remove('sh-hl'); }, 450); }
+        var sid = ''; try { sid = decodeURIComponent((it && it.getAttribute('data-share-id')) || (hlEl && hlEl.getAttribute('data-share-id')) || ''); } catch (x) {}
+        if (sid && typeof gasCall === 'function') {
+            var counter = it.querySelector('.slot-share-count');
+            if (counter) counter.textContent = String((parseInt(counter.textContent, 10) || 0) + 1);
+            gasCall({ action: 'share', kind: 'slot', id: sid }).then(function (r) {
+                if (r && r.ok && counter) counter.textContent = r.n || '';
+            }).catch(function () {});
+        }
         var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
         setTimeout(function () { try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); } }, 220);
     }
@@ -4856,7 +4941,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
         doShare(it, it.querySelector('.slot-share') || tc);
     }, false);
 
-    // ----- РЕДАКТОР ІНСАЙДУ -----
+    
     var $a = function (id) { return document.getElementById(id); };
     function amPrev() { if (window.annRender) window.annRender($a('amPrev'), $a('amText').value); if (!$a('amText').value.trim()) $a('amPrev').textContent = ''; }
     function amSel() { var t = $a('amText'); return { t: t, s: t.selectionStart, e: t.selectionEnd, v: t.value }; }
@@ -4908,7 +4993,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
         await adminCall({ action: 'clear_announcement' }, 'Оновлюємо ... 🤫');
     };
 
-    // ----- НАЛАШТУВАННЯ БОТА В ЧАТІ -----
+    
     var CH = { on: 1, volt: 1, pub: 1, warn: 1, night: 1 }, chBusy = false;
     var SW = { on: 'chSwOn', volt: 'chSwVolt', pub: 'chSwPub', warn: 'chSwWarn', night: 'chSwNight' };
     function chRender() {
