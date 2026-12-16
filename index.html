@@ -444,7 +444,7 @@
     };
     setTimeout(function () { if (!UIQ.voteWaiting) UIQ.setPend('vote', false); }, 15000);
     window.anyModalOpen = function () {
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
+        var ids = ['notifModal', 'genModal', 'statsModal', 'peopleModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
         for (var i = 0; i < ids.length; i++) { var e = document.getElementById(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     };
@@ -540,7 +540,7 @@
                 if (!autoOpened && !seen()) { autoOpened = true; window.insOpen(); }
             };
 
-            const MODALS = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
+            const MODALS = ['notifModal', 'genModal', 'statsModal', 'peopleModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
             setInterval(function () {
                 const app = $i('app'), ch = $i('ch-fab'), pl = $i('pl-fab');
                 const blockedNow = MODALS.some(id => { const e = $i(id); return !!(e && e.style.display === 'flex'); });
@@ -589,7 +589,8 @@
 
     const houseSvg = `<svg class="icon-house" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`;
     const iconBan = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>`;
-    const iconLightningSVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+    const iconLightningSVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.4 1 5.4 13.1h6L5.9 23.2 19.6 10.2h-6.4z"/></svg>`;
+    const iconHalf = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20z"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
     const iconBulb = `<svg class="interval-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1.2 1.5-2.5 1.5-4a6 6 0 0 0-6-6 6 6 0 0 0-6 6c0 1.4.5 2.7 1.5 4 .7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
     const iconZapOff = `<svg class="interval-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 8.5L3 14h9l-1 8 5.5-5.5"></path><path d="M16 10h5l-1.5 1.5"></path><path d="M12.4 6.6L13 2l-2.6 2.6"></path></svg>`;
     const iconWarning = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2L1 21h22L12 2zm0 3.5L20.5 19h-17L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg>`;
@@ -1224,14 +1225,14 @@ async function sendResetDay(day) {
 
                 let badgeHtml = '';
                 if (isEmergency) {
-                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning} ПОЗАПЛАНОВЕ</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning}<span class="bt">${(int.emgLbl || "Позапланове").toUpperCase()}</span></div></div>`;
                 } else if (isPartial) {
-                    badgeHtml = `<div class="badge-row"><div class="badge partial">🌓 ЧАСТКОВО</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge partial">${iconHalf}<span class="bt">ЧАСТКОВО</span></div></div>`;
                 } else if (int.type === 'off') {
-                    badgeHtml = `<div class="badge-row"><div class="badge off"><span style="color:var(--c-red); display:flex;">${iconBan}</span> ВІДКЛЮЧЕННЯ</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge off"><span style="color:var(--c-red); display:flex;">${iconBan}</span><span class="bt">ВІДКЛЮЧЕННЯ</span></div></div>`;
                 } else if (int.type === 'on') {
                     let lightText = (int.isHold && isPast && isToday) ? "СВІТЛО БУЛО" : (isFuture ? "СВІТЛО" : "СВІТЛО Є");
-                    badgeHtml = `<div class="badge-row"><div class="badge on">${iconLightningSVG} ${lightText}</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge on">${iconLightningSVG}<span class="bt">${lightText}</span></div></div>`;
                 }
 
                 const intIcon = isEmergency ? iconZapOff : (isPartial ? iconWarning : (isVisuallyOn ? iconBulb : iconZapOff));
@@ -1484,6 +1485,10 @@ async function sendResetDay(day) {
                 </button>
                 <button id="cmBtn" onclick="toggleComments()" style="background: rgba(96, 165, 250, 0.12); color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.3); padding: 10px 15px; border-radius: 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer;">
                     ${window.cmOff ? '💬 Увімкнути коментарі' : '💬 Вимкнути коментарі'}
+                </button>
+                <button onclick="openStats()" style="background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); padding: 8px 14px; border-radius: 10px; font-size: 18px; line-height: 1.2; cursor: pointer;" aria-label="Статистика">📊</button>
+                <button onclick="openPeople()" style="background: rgba(216, 180, 254, 0.12); color: #d8b4fe; border: 1px solid rgba(216, 180, 254, 0.3); padding: 10px 15px; border-radius: 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer;">
+                    👥 Люди
                 </button>
                 <button onclick="openChat()" style="background: rgba(45, 212, 191, 0.12); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.3); padding: 10px 15px; border-radius: 10px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer;">
                     🤖 Чат
@@ -1819,7 +1824,7 @@ async function sendResetDay(day) {
 
 <script>
 (function () {
-    var SM = { k: 'off', m: 'verify', day: 0, blk: null, silent: false, l: 'Позапланове' };
+    var SM = { k: 'off', m: 'verify', day: 0, blk: null, silent: false, l: 'Позапланове', touched: false };
     try { var _l = localStorage.getItem('sm_lbl'); if (_l === 'Аварійне' || _l === 'Позапланове') SM.l = _l; } catch (e) {}
     var TYPE = { on: 'cancel', off: 'off', emg: 'emergency', part: 'partial', rest: 'restore' };
     var HINTS = {
@@ -1873,7 +1878,7 @@ async function sendResetDay(day) {
     }
 
     document.querySelectorAll('#smSeg .nchip').forEach(function (c) {
-        c.addEventListener('click', function () { SM.k = c.getAttribute('data-k'); defaults(); render(); });
+        c.addEventListener('click', function () { SM.k = c.getAttribute('data-k'); if (!SM.touched) defaults(); render(); });
     });
     document.querySelectorAll('#smEmg .nchip').forEach(function (c) {
         c.addEventListener('click', function () { SM.m = c.getAttribute('data-m'); render(); });
@@ -1887,7 +1892,7 @@ async function sendResetDay(day) {
         SM.day = (day >= 0 && day < activeDates.length) ? day : 0;
         SM.blk = (typeof sMin === 'number') ? { s: sMin, e: eMin } : null;
         var b = target();
-        SM.k = 'off'; SM.m = 'verify'; SM.silent = false; if ($s('smSilent')) $s('smSilent').classList.remove('on');
+        SM.k = 'off'; SM.m = 'verify'; SM.silent = false; SM.touched = false; if ($s('smSilent')) $s('smSilent').classList.remove('on');
         if (b && b.type === 'off') {
             SM.k = b.isEmergencyBlock ? 'emg' : 'off';
             if (b.emgMode) SM.m = b.emgMode; else if (b.isEmergencyBlock) SM.m = 'eta';
@@ -1987,9 +1992,9 @@ async function sendResetDay(day) {
         var same = sigs(sim.before) === sigs(sim.after);
         var lines = sim.after.filter(function (x) { return x.startMin < hi && x.endMin > lo; }).map(function (x) { return '<div>' + minsToStr(x.startMin) + '–' + T24(x.endMin) + ' ' + desc(x) + '</div>'; });
         box.style.display = 'block';
-        box.innerHTML = '<div class="sm-pv-t">Що вийде після зміни</div>' + (same ? '<div>Нічого не зміниться, там уже так</div>' : lines.join(''));
+        box.innerHTML = '<div class="sm-pv-t">Що вийде після зміни</div>' + (same ? '<div style="color:#f0867d; margin-bottom:4px;">Нічого не зміниться: у цей час уже так</div>' + lines.join('') : lines.join(''));
     }
-    ['smStart', 'smEnd'].forEach(function (id) { var el = $s(id); if (el) { el.addEventListener('input', smPreview); el.addEventListener('change', smPreview); } });
+    ['smStart', 'smEnd'].forEach(function (id) { var el = $s(id); if (el) { el.addEventListener('input', function () { SM.touched = true; smPreview(); }); el.addEventListener('change', function () { SM.touched = true; smPreview(); }); } });
     window.smToggleSilent = function () { SM.silent = !SM.silent; $s('smSilent').classList.toggle('on', SM.silent); };
     window.smIsSilent = function () { return SM.silent; };
 
@@ -2243,7 +2248,7 @@ async function sendResetDay(day) {
 <div id="genModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:10000; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;">
   <div style="background:#111; border:1px solid #333; border-radius:20px; width:100%; max-width:450px; max-height:92vh; display:flex; flex-direction:column; box-shadow:0 10px 40px rgba(0,0,0,0.5); overflow:hidden;">
     <div style="padding:20px 20px 15px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="margin:0; font-weight:900; font-size:18px; color:var(--c-yellow);">📣 Канал і статистика</h3>
+        <h3 style="margin:0; font-weight:900; font-size:18px; color:var(--c-yellow);">📣 Канал</h3>
         <div onclick="document.getElementById('genModal').style.display='none'" style="color:#666; font-size:32px; cursor:pointer; line-height:1; padding:0 5px;">&times;</div>
     </div>
     <div style="padding:16px 20px 20px; overflow-y:auto; text-align:left;">
@@ -2251,11 +2256,25 @@ async function sendResetDay(day) {
         <img id="gImg" alt="" style="width:100%; border-radius:12px; display:none; margin-bottom:12px;">
         <div id="gText" style="white-space:pre-wrap; font-size:13px; color:#ccc; line-height:1.45; background:rgba(255,255,255,0.05); border-radius:12px; padding:12px; margin-bottom:12px;"></div>
         <button class="gbtn" id="gPub" onclick="genPublish()" disabled>🚀 Опублікувати в каналі</button>
-        <div id="gStats" style="margin-top:18px; font-size:13px; color:#aaa; line-height:1.6;"></div>
-        <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
-            <div style="font-size:13px; font-weight:900; color:#d8b4fe; margin-bottom:8px;">👤 Інсайдери</div>
-            <div id="gIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
-        </div>
+    </div>
+  </div>
+</div>
+
+<div id="statsModal" class="adm-modal">
+  <div class="adm-card">
+    <div class="adm-head"><h3>📊 Статистика</h3><div class="adm-x" onclick="document.getElementById('statsModal').style.display='none'">&times;</div></div>
+    <div class="adm-body" id="stBody"></div>
+  </div>
+</div>
+<div id="peopleModal" class="adm-modal">
+  <div class="adm-card">
+    <div class="adm-head"><h3>👥 Люди</h3><div class="adm-x" onclick="document.getElementById('peopleModal').style.display='none'">&times;</div></div>
+    <div class="adm-body">
+      <div class="adm-sec">⚡ Хто передає напругу</div>
+      <div class="adm-hint">Останні показники з усіма даними. Мут діє на коментарі й напругу.</div>
+      <div id="pVolt" class="pv-list">Завантажуємо…</div>
+      <div class="adm-sec" style="margin-top:22px;">👤 Інсайдери</div>
+      <div id="pIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
     </div>
   </div>
 </div>
@@ -2350,25 +2369,74 @@ function gLoadLib() {
 }
 window.insList = [];
 function insRender() {
-    $g('gIns').innerHTML = window.insList.map((x, i) => `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0;"><span style="color:${x.on ? '#fff' : '#666'}; ${x.on ? '' : 'text-decoration:line-through;'}">${x.label}</span><button onclick="insToggle(${i})" style="background:${x.on ? 'rgba(239,68,68,0.12)' : 'rgba(34,197,94,0.12)'}; color:${x.on ? '#f87171' : '#4ade80'}; border:1px solid ${x.on ? 'rgba(239,68,68,0.35)' : 'rgba(34,197,94,0.35)'}; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer;">${x.on ? 'Вимкнути доступ' : 'Повернути'}</button></div>`).join('') || 'Список порожній';
+    $g('pIns').innerHTML = window.insList.map((x, i) => `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0;"><span style="color:${x.on ? '#fff' : '#666'}; ${x.on ? '' : 'text-decoration:line-through;'}">${x.label}</span><button onclick="insToggle(${i})" style="background:${x.on ? 'rgba(239,68,68,0.12)' : 'rgba(34,197,94,0.12)'}; color:${x.on ? '#f87171' : '#4ade80'}; border:1px solid ${x.on ? 'rgba(239,68,68,0.35)' : 'rgba(34,197,94,0.35)'}; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer;">${x.on ? 'Вимкнути доступ' : 'Повернути'}</button></div>`).join('') || 'Список порожній';
 }
 async function insLoad() {
-    try { const r = await gasCall({ action: 'insider_list' }); if (r && r.ok) { window.insList = r.list; insRender(); } else $g('gIns').textContent = 'Не вдалося завантажити'; } catch (e) { $g('gIns').textContent = 'Не вдалося завантажити'; }
+    try { const r = await gasCall({ action: 'insider_list' }); if (r && r.ok) { window.insList = r.list; insRender(); } else $g('pIns').textContent = 'Не вдалося завантажити'; } catch (e) { $g('pIns').textContent = 'Не вдалося завантажити'; }
 }
 async function insToggle(i) {
     const x = window.insList[i]; if (!x) return;
     if (x.on && !confirm('Вимкнути спецдоступ для «' + x.label + '»?')) return;
     try { const r = await gasCall({ action: 'insider_set', label: x.label, on: x.on ? 0 : 1 }); if (r && r.ok) { window.insList = r.list; insRender(); } else alert('❌ Не збережено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
+function stEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function stSec(title, rows, tot, cls) {
+    return '<div class="adm-sec">' + title + '</div>' + rows.map(r => {
+        const p = tot ? Math.round(r[1] * 100 / tot) : 0;
+        return '<div class="st-row"><div class="st-l">' + r[0] + '</div><div class="st-bar"><i class="' + (cls || '') + '" style="width:' + (r[1] ? Math.max(p, 3) : 0) + '%"></i></div><div class="st-n">' + r[1] + '<span>' + p + '%</span></div></div>';
+    }).join('');
+}
+async function openStats() {
+    $g('statsModal').style.display = 'flex';
+    $g('stBody').innerHTML = '<div class="adm-hint">Завантажуємо…</div>';
+    try {
+        const s = await gasCall({ action: 'stats' });
+        if (!s || !s.ok) throw new Error('no');
+        const t = s.total || 0;
+        $g('stBody').innerHTML = '<div class="st-hero"><div><b>' + t + '</b><span>всього</span></div><div><b>' + s.d1 + '</b><span>за 24 год</span></div><div><b>' + s.d7 + '</b><span>за 7 днів</span></div></div>'
+            + '<div class="adm-hint" style="text-align:center;">Відсотки від усіх користувачів</div>'
+            + stSec('🔔 Сповіщення', [['Зміни в графіку', s.chg], ['Новий графік', s.pub]], t, 'y')
+            + stSec('🕑 Нагадування перед відключенням', [['за 10 хв', s.r10 || 0], ['за 30 хв', s.r30], ['за 1 год', s.r60], ['за 2 год', s.r120]], t, 'o')
+            + stSec('💡 Коли зʼявиться світло', [['за 1 хв', s.l1], ['за 5 хв', s.l5], ['за 10 хв', s.l10], ['за 20 хв', s.l20]], t, 'g');
+    } catch (e) { $g('stBody').innerHTML = '<div class="adm-hint">Не вдалося завантажити</div>'; }
+}
+window.pvList = [];
+function pvAgo(ts) { const m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)); if (m < 1) return 'щойно'; if (m < 60) return m + ' хв тому'; if (m < 1440) return Math.floor(m / 60) + ' год тому'; return Math.floor(m / 1440) + ' дн тому'; }
+function pvLeft(ms) { return ms > 25 * 864e5 ? 'назавжди' : ms > 864e5 ? 'ще ' + Math.ceil(ms / 864e5) + ' дн' : 'ще ' + Math.max(1, Math.ceil(ms / 36e5)) + ' год'; }
+function pvRender() {
+    const l = window.pvList || [];
+    if (!l.length) { $g('pVolt').innerHTML = '<div class="adm-hint">Поки ніхто не передавав показників</div>'; return; }
+    $g('pVolt').innerHTML = l.map((x, i) => {
+        const nm = stEsc(x.name || 'без імені'), un = x.un ? '@' + stEsc(x.un) : 'без юзернейма';
+        const rows = x.last.map(r => '<div class="pv-r' + ((r[0] < 150 || r[0] > 255) ? ' bad' : '') + '"><b>' + r[0] + ' В</b> · ' + stEsc(String(r[2]).replace(/\s*\(кол\.[^)]*\)/, '')) + ' · ' + pvAgo(r[1]) + (/видал/.test(r[3]) ? ' · <em>' + stEsc(r[3]) + '</em>' : '') + '</div>').join('') || '<div class="pv-r" style="color:#666">показників у журналі немає</div>';
+        const act = x.admin ? '' : (x.left > 0
+            ? '<div class="pv-muted">🔇 мут: ' + pvLeft(x.left) + '</div><button class="pv-b ok" onclick="pvMute(' + i + ',\'off\')">Зняти мут</button>'
+            : '<button class="pv-b" onclick="pvMute(' + i + ',\'day\')">🤐 24 год</button><button class="pv-b" onclick="pvMute(' + i + ',\'week\')">🔇 тиждень</button><button class="pv-b bad" onclick="pvMute(' + i + ',\'forever\')">⛔ назавжди</button>');
+        return '<div class="pv-card"><div class="pv-top"><b>' + nm + '</b><span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + rows + '<div class="pv-act">' + act + '</div></div>';
+    }).join('');
+}
+async function pvLoad() {
+    $g('pVolt').textContent = 'Завантажуємо…';
+    try { const r = await gasCall({ action: 'volt_users' }); if (r && r.ok) { window.pvList = r.list || []; pvRender(); } else $g('pVolt').textContent = 'Не вдалося завантажити'; } catch (e) { $g('pVolt').textContent = 'Не вдалося завантажити'; }
+}
+async function pvMute(i, kind) {
+    const x = window.pvList[i]; if (!x) return;
+    const t = { day: 'на 24 години', week: 'на тиждень', forever: 'назавжди', off: '' }[kind];
+    if (kind !== 'off' && !confirm('Дати мут ' + t + ': ' + (x.name || x.id) + '?')) return;
+    try {
+        const r = await gasCall({ action: 'volt_user_mute', uid: x.id, kind: kind, name: x.name, un: x.un });
+        if (r && r.ok) { if (window.catToast) window.catToast(kind === 'off' ? '✅ Мут знято' : '🔇 Мут видано', 2200); pvLoad(); } else alert('❌ Не збережено');
+    } catch (e) { alert('❌ Немає відповіді від сервера'); }
+}
+async function openPeople() {
+    $g('peopleModal').style.display = 'flex';
+    insLoad(); pvLoad();
+}
 async function openGen() {
     $g('genModal').style.display = 'flex';
-    insLoad();
     const days = window.allDays || {}, keys = Object.keys(days).sort((a, b) => (days[b].updatedAt || '').localeCompare(days[a].updatedAt || ''));
     $g('gChips').innerHTML = keys.map(k => `<div class="nchip" data-k="${k}" onclick="genRender('${k}')">${k}</div>`).join('') || '<div style="color:#888;font-size:13px;">Графіків ще немає</div>';
     if (keys.length) genRender(keys[0]);
-    gasCall({ action: 'stats' }).then(s => {
-        if (s.ok) $g('gStats').innerHTML = `👥 Користувачів в апці: <b style="color:#fff">${s.total}</b><br>За 24 год.: <b style="color:#fff">${s.d1}</b> · за 7 днів: <b style="color:#fff">${s.d7}</b><br>🔔 Підписано: на зміни у графіку <b style="color:#fff">${s.chg}</b> · на новий графік <b style="color:#fff">${s.pub}</b><br>🕑 Підписані на нагад. про відкл.: 10 хв <b style="color:#fff">${s.r10 || 0}</b> · 30 хв <b style="color:#fff">${s.r30}</b> · 1 год. <b style="color:#fff">${s.r60}</b> · 2 год. <b style="color:#fff">${s.r120}</b><br>💡 Підписані на "світло зʼявиться": щойно <b style="color:#fff">${s.l1 || 0}</b> · 5 хв <b style="color:#fff">${s.l5 || 0}</b> · 10 хв <b style="color:#fff">${s.l10 || 0}</b> · 20 хв <b style="color:#fff">${s.l20 || 0}</b>`;
-    }).catch(() => {});
 }
 async function genRender(key) {
     const my = ++gToken, day = (window.allDays || {})[key]; if (!day) return;
@@ -2645,7 +2713,7 @@ function onAppReady() {
 #voltBub .vb-share { border-color: rgba(251,191,36,.22); color: #cdb978; }
 #voltBub .vb-share i { font-style: normal; line-height: 1; }
 #voltBub .vb-share i:empty { display: none; }
-#voltBub .vb-share svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#voltBub .vb-share svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
 #voltBub .vb-like i { font-style: normal; line-height: 1; }
 #voltBub .vb-like i:empty { display: none; }
 #voltBub .vb-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2685,6 +2753,7 @@ function onAppReady() {
 .ann-like.on svg { fill: #ef4444; }
 .ann-like.pop svg { animation: vbPop .4s ease-out; }
 .ann-like.ann-share { color: #a1a1aa; }
+.ann-like.ann-share svg { width: 15px; height: 15px; fill: currentColor; stroke: none; }
 .hold-tag.hold-admin { cursor: pointer; padding: 5px 10px; -webkit-tap-highlight-color: transparent; }
 .hold-tag.hold-admin:active { background: rgba(249,115,22,.18); }
 .vc-sending .vc-btn { opacity: .45; pointer-events: none; }
@@ -2901,7 +2970,7 @@ function onAppReady() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
         var promo = $v('notifPromo'); if (promo && promo.style.display === 'block') return true;
         var ch = $v('ch-mod'); if (ch && ch.style.opacity === '1') return true;
-        return open('notifModal') || open('genModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal') || open('faqModal') || open('annModal') || open('chatModal');
+        return open('notifModal') || open('genModal') || open('statsModal') || open('peopleModal') || open('statusModal') || open('pointsModal') || open('infoAlertModal') || open('infoModal') || open('voltModal') || open('queueModal') || open('wxModal') || open('insModal') || open('faqModal') || open('annModal') || open('chatModal');
     }
     function waitAndShow() {
         clearInterval(VT.timer);
@@ -3280,7 +3349,7 @@ function onAppReady() {
     var HIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>';
     var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
     var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-    var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+    var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9V5l8 7-8 7v-4.1c-5.3 0-8.6 1.6-11 5.1 1-5.4 4.4-10.2 11-11z"/></svg>';
     function vbShared(ts) { try { return localStorage.getItem('vsh_' + ts) === '1'; } catch (e) { return false; } }
     function tgShare(text) {
         var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(text);
@@ -3708,7 +3777,7 @@ function onAppReady() {
 
     function ccModalOpen() {
         var app = $v('app'); if (!app || app.style.display === 'none') return true;
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
+        var ids = ['notifModal', 'genModal', 'statsModal', 'peopleModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
         for (var i = 0; i < ids.length; i++) { var e = $v(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -4433,7 +4502,7 @@ var CAT_CONFIG = {
     }, 1000);
 
     function modalOpen() {
-        var ids = ['notifModal', 'genModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
+        var ids = ['notifModal', 'genModal', 'statsModal', 'peopleModal', 'statusModal', 'pointsModal', 'infoAlertModal', 'infoModal', 'voltModal', 'queueModal', 'wxModal', 'insModal', 'faqModal', 'annModal', 'chatModal'];
         for (var i = 0; i < ids.length; i++) { var e = $c(ids[i]); if (e && e.style.display === 'flex') return true; }
         return false;
     }
@@ -5006,5 +5075,50 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 })();
 </script>
 
+<style>
+.badge { align-items: center; }
+.badge .bt { display: block; line-height: 1; margin-right: -.5px; }
+.badge svg { flex: none; display: block; }
+.hold-tag { line-height: 1; padding: 4px 6.5px 4px 7px; }
+@supports (text-box: trim-both cap alphabetic) {
+  .badge .bt, .hold-tag { text-box: trim-both cap alphabetic; }
+  .hold-tag { padding: 5px 6.5px 5px 7px; }
+}
+.adm-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.adm-card { background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 440px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.adm-head { padding: 18px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.06); display: flex; justify-content: space-between; align-items: center; }
+.adm-head h3 { margin: 0; font-size: 18px; font-weight: 900; color: var(--c-yellow); }
+.adm-x { color: #666; font-size: 32px; cursor: pointer; line-height: 1; padding: 0 4px; }
+.adm-body { padding: 16px 20px 22px; overflow-y: auto; -webkit-overflow-scrolling: touch; text-align: left; }
+.adm-sec { margin: 18px 0 8px; font-size: 13px; font-weight: 800; color: #d4d4d8; }
+.adm-sec:first-child { margin-top: 0; }
+.adm-hint { font-size: 12px; color: #888; line-height: 1.45; font-weight: 400; margin-bottom: 8px; }
+.st-hero { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.st-hero > div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 12px 6px; text-align: center; }
+.st-hero b { display: block; font-size: 22px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.st-hero span { display: block; margin-top: 3px; font-size: 11px; color: #888; font-weight: 400; }
+.st-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.st-l { width: 118px; flex: none; font-size: 13px; color: #bbb; font-weight: 400; }
+.st-bar { flex: 1; min-width: 0; height: 8px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; }
+.st-bar i { display: block; height: 100%; border-radius: 6px; background: var(--c-yellow); }
+.st-bar i.o { background: #f97316; }
+.st-bar i.g { background: #22c55e; }
+.st-n { width: 62px; flex: none; text-align: right; font-size: 14px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+.st-n span { margin-left: 5px; font-size: 11px; color: #777; font-weight: 400; }
+.pv-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.pv-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.pv-top b { font-size: 15px; color: #fff; font-weight: 800; }
+.pv-top span { font-size: 13px; color: #a1a1aa; font-weight: 400; }
+.pv-id { margin: 2px 0 8px; font-size: 11px; color: #777; font-weight: 400; }
+.pv-r { font-size: 13px; color: #d4d4d8; line-height: 1.5; font-weight: 400; }
+.pv-r b { font-weight: 800; color: #fde68a; }
+.pv-r.bad b { color: #f87171; }
+.pv-r em { color: #f0867d; font-style: normal; }
+.pv-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.pv-b { background: rgba(255,255,255,.07); color: #ddd; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pv-b.bad { color: #f87171; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.08); }
+.pv-b.ok { color: #4ade80; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.08); }
+.pv-muted { font-size: 12px; color: #f0867d; font-weight: 700; margin-right: 4px; }
+</style>
 </body>
 </html>
