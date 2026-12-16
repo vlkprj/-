@@ -324,7 +324,7 @@
     <div style="font-size: 22px; line-height: 1;">💬</div>
     <div style="flex-grow: 1; min-width: 0;">
         <div id="toastText" style="color: #f4f4f5; font-size: 14px; font-weight: 400; line-height: 1.4; letter-spacing: 0.3px;"></div>
-        <div id="toastBy" style="display: none; margin-top: 6px; color: #a1a1aa; font-size: 12px; font-weight: 700;"></div>
+        <div id="toastBy" style="display: none; margin-top: 6px; color: #a1a1aa; font-size: 12px; font-weight: 500;"></div>
     </div>
     <div onclick="window.closeToast && window.closeToast()" style="color: #666; font-size: 26px; cursor: pointer; line-height: 1; padding-bottom: 2px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#666'">&times;</div>
 </div>
@@ -449,7 +449,6 @@
         return false;
     };
 
-    
     window.annRender = function (el, src) {
         el.textContent = '';
         src = String(src || '');
@@ -478,8 +477,6 @@
         clearTimeout(window.toastT2); UIQ.release('toast');
     };
 
-    
-    
     const INSIDERS = [
         { id: 5219307509, label: 'Сергій Д' },
         { id: 5643928884, label: 'V.S' },
@@ -523,7 +520,6 @@
             window.insClose = function () { $i('insModal').style.display = 'none'; };
             window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insText').focus(); };
             fab.onclick = function () { hintDone = true; window.insOpen(); };
-            
             let viaMode = '';
             const viaVal = () => insiderMe.via ? (viaMode === '__custom' ? $i('insViaIn').value.replace(/\s+/g, ' ').trim() : viaMode) : '';
             function viaRefresh() {
@@ -866,7 +862,7 @@ async function sendResetDay(day) {
         throw lastErr;
     }
 
-    const ADMIN_ERR = { volt_banned: 'можливість передавати напругу обмежена', busy: 'сервер зайнятий', auth: 'не пройшла перевірка Telegram, відкрий додаток заново', forbidden: 'немає прав', unknown: 'невідома дія', bad_request: 'некоректні дані' };
+    const ADMIN_ERR = { busy: 'сервер зайнятий', auth: 'не пройшла перевірка Telegram, відкрий додаток заново', forbidden: 'немає прав', unknown: 'невідома дія', bad_request: 'некоректні дані' };
 
     async function adminCall(payload, text) {
         document.getElementById('app').style.display = 'none';
@@ -891,9 +887,9 @@ async function sendResetDay(day) {
         window.crowdInfo = result.crowd || null;
         window.voltLast = result.volt || null;
         window.voltList = result.voltAll || null;
-        window.shareCounts = result.shares || {};
         if (window.voltBubble) window.voltBubble(window.voltLast, window.voltList);
-        if (window.wxCheck && !window.feedStale) window.wxCheck(result.wx);
+        if (window.wxAutoSet) window.wxAutoSet(result.wxAuto);
+        if (window.wxCheck) window.wxCheck(result.wx);
         window.cmOff = !!result.cmOff;
         window.insFeed = { off: result.insOff };
         if (window.insApply) window.insApply(result.insOff);
@@ -989,9 +985,14 @@ async function sendResetDay(day) {
                     {
                         const hasLab = !!by.firstChild;
                         if (data.announcementTs && window.annLikeBtn) {
-                            const lk = window.annLikeBtn(data.announcementTs, +result.insLk || 0);
-                            lk.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(lk);
-                            if (window.annShareBtn) { const sh = window.annShareBtn(data.announcementTs, +result.insShares || 0); sh.style.marginTop = hasLab ? '8px' : '0'; by.appendChild(sh); }
+                            const row = document.createElement('div');
+                            row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: ' + (hasLab ? '8px' : '0') + ';';
+                            row.appendChild(window.annLikeBtn(data.announcementTs, +result.insLk || 0));
+                            if (window.annShareBtn) {
+                                const plain = String(document.getElementById('toastText').innerText || '').replace(/\s+/g, ' ').trim();
+                                row.appendChild(window.annShareBtn(data.announcementTs, +result.insSh || 0, 'ℹ️ ' + plain + (data.announcementBy ? ' (інсайд від ' + data.announcementBy + ')' : '')));
+                            }
+                            by.appendChild(row);
                         }
                         by.style.display = 'block'; by.style.marginTop = hasLab ? '6px' : '10px';
                     }
@@ -1014,9 +1015,9 @@ async function sendResetDay(day) {
             let minuteMap = new Array(1440).fill('on');
             let baseMap = new Array(1440).fill('on');
             let modeMap = new Array(1440).fill('');
-                let labelMap = new Array(1440).fill('Позапланове');
             let holdMap = new Array(1440).fill(0);
             let srcMap = new Array(1440).fill('');
+            let lblMap = new Array(1440).fill('');
 
             rawIntervals.forEach(int => {
                 let type = int.type || int.planType || 'off';
@@ -1052,9 +1053,9 @@ async function sendResetDay(day) {
                 overrides.forEach(ov => {
                     for (let i = ov.startMin; i < ov.endMin; i++) {
                         modeMap[i] = (ov.type === 'emergency' && ov.emgMode) ? ov.emgMode : '';
-                        if (ov.type === 'emergency') labelMap[i] = ov.emgLabel || 'Позапланове';
                         holdMap[i] = ov.type === 'hold' ? 1 : 0;
                         srcMap[i] = ov.src || '';
+                        lblMap[i] = ov.type === 'emergency' ? (ov.lbl || '') : '';
                         if (ov.type === 'restore') minuteMap[i] = baseMap[i];
                         else if (ov.type === 'emergency') minuteMap[i] = 'emergency';
                         else if (ov.type === 'partial') minuteMap[i] = 'partial';
@@ -1070,7 +1071,7 @@ async function sendResetDay(day) {
             function getMergeState(st, idx) {
                 if (st === 'on' && holdMap[idx]) return 'hold';
                 if (st === 'replaced_on') return 'on';
-                if (st === 'emergency') return 'emergency' + (modeMap[idx] || '') + (labelMap[idx] === 'Аварійне' ? '|A' : '|P');
+                if (st === 'emergency') return 'emergency' + (modeMap[idx] || '');
                 return st;
             }
 
@@ -1100,9 +1101,7 @@ async function sendResetDay(day) {
 
                     let ms = current.mergeState || '';
                     let isEmergencyBlock = (ms.indexOf('emergency') === 0);
-                    let emgState = isEmergencyBlock ? ms.slice(9) : '';
-                    let emgLabel = isEmergencyBlock ? (emgState.endsWith('|A') ? 'Аварійне' : 'Позапланове') : '';
-                    let emgMode = isEmergencyBlock ? emgState.replace(/\|[AP]$/, '') : '';
+                    let emgMode = isEmergencyBlock ? ms.slice(9) : '';
                     let isPartialBlock = (ms === 'partial');
                     let isHold = (ms === 'hold');
                     let finalType = isEmergencyBlock ? 'off' : (isHold ? 'on' : ms);
@@ -1162,7 +1161,7 @@ async function sendResetDay(day) {
                         type: finalType,
                         isEmergencyBlock: isEmergencyBlock,
                         emgMode: emgMode,
-                        emgLabel: emgLabel,
+                        emgLbl: isEmergencyBlock ? (lblMap[current.startMin] || '') : '',
                         emgOpen: isEmergencyBlock && !!emgMode && current.endMin === 1440,
                         isPartialBlock: isPartialBlock,
                         isHold: isHold,
@@ -1225,7 +1224,7 @@ async function sendResetDay(day) {
 
                 let badgeHtml = '';
                 if (isEmergency) {
-                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning} ${int.emgLabel || 'ПОЗАПЛАНОВЕ'}</div></div>`;
+                    badgeHtml = `<div class="badge-row"><div class="badge emergency">${iconWarning} ПОЗАПЛАНОВЕ</div></div>`;
                 } else if (isPartial) {
                     badgeHtml = `<div class="badge-row"><div class="badge partial">🌓 ЧАСТКОВО</div></div>`;
                 } else if (int.type === 'off') {
@@ -1298,7 +1297,7 @@ async function sendResetDay(day) {
                                 ? `Замість планових ${int.origStartStr}–${int.origEndStr}<br>Світла немає з <b>${int.startStr}</b>. ${openTail}`
                                 : `Замість планових ${int.origStartStr}–${int.origEndStr}<br>Відключення діє з <b>${int.startStr}</b> ${approxTo} <b>${displayEnd}</b>.`;
                         } else {
-                            title = (int.emgLabel || "Позапланове") + " відключення";
+                            title = (int.emgLbl || "Позапланове") + " відключення";
                             desc = int.emgOpen
                                 ? `Світла немає з <b>${int.startStr}</b>. ${openTail}`
                                 : `Світла немає з <b>${int.startStr}</b> ${approxTo} <b>${displayEnd}</b>.`;
@@ -1333,10 +1332,8 @@ async function sendResetDay(day) {
                 if (hasTag && !isPast && !int.isHold) canceledHtml += (typeof isAdmin !== 'undefined' && isAdmin) ? `<div class="hold-tag hold-admin note-tag" role="button" onclick="event.stopPropagation(); tagClear(${dayIdx}, ${int.startMin}, ${int.endMin})">можливі зміни ✕</div>` : '<div class="hold-tag note-tag">можливі зміни</div>';
                 const lastBlk = (i === displayIntervals.length - 1) && (!isToday || activeDates.length === 1);
                 const shareOk = !isPast && !isEmptyDay && !int.emgOpen && !lastBlk && !window.noSchedule;
-                const shareId = activeDates[dayIdx] + '|' + int.startMin + '|' + int.endMin + '|' + stateClass;
-                const shareN = (window.shareCounts || {})['slot:' + shareId] || 0;
-                const shareBtn = shareOk ? '<button type="button" class="slot-share" data-share-id="' + encodeURIComponent(shareId) + '" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i class="slot-share-count">' + (shareN || '') + '</i></button>' : '';
-                const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '" data-share-id="' + encodeURIComponent(shareId) + '"' : '';
+                const shareBtn = shareOk ? '<button type="button" class="slot-share" aria-label="Поділитися"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>' : '';
+                const shareAttr = shareOk ? ' data-share="' + encodeURIComponent(slotShareText(int, hasTag)) + '"' : '';
 
                 html += `
                 <div class="${classes}"${shareAttr}>
@@ -1456,7 +1453,7 @@ async function sendResetDay(day) {
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><path d="M12 7v5l4 2"></path></svg>
                 </div>
                 <style>@keyframes digestPulse { 0% { transform: scale(0.95); opacity: 1; } 50% { transform: scale(1.15); opacity: 0.5; } 100% { transform: scale(0.95); opacity: 1; } }</style>
-                
+                <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="${jsPayload}" style="display:none;">
                 `;
             }
 
@@ -1795,7 +1792,11 @@ async function sendResetDay(day) {
         <div class="sm-row"><span id="smStartLbl">З якого часу</span><input type="time" id="smStart" class="sm-time"></div>
 
         <div id="smEmgBox" style="display: none;">
-            <div class="sm-row" style="margin-top:12px;"><span>Назва відключення</span><select id="smEmgLabel" style="background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:10px;padding:8px 10px;font-family:inherit;font-size:14px;"><option value="Позапланове">Позапланове</option><option value="Аварійне">Аварійне</option></select></div>
+            <div style="font-size: 13px; font-weight: 800; color: #aaa; margin: 14px 0 0;">Як назвати:</div>
+            <div class="nchips" id="smLbl" style="margin: 8px 0 0;">
+                <div class="nchip" data-l="Позапланове" style="min-width: 0;">Позапланове</div>
+                <div class="nchip" data-l="Аварійне" style="min-width: 0;">Аварійне</div>
+            </div>
             <div style="font-size: 13px; font-weight: 800; color: #aaa; margin: 14px 0 0;">Що показувати в таймері:</div>
             <div class="nchips" id="smEmg" style="margin: 8px 0 0;">
                 <div class="nchip" data-m="verify" style="min-width: 0;">⟳ Уточнюємо</div>
@@ -1818,7 +1819,8 @@ async function sendResetDay(day) {
 
 <script>
 (function () {
-    var SM = { k: 'off', m: 'verify', label: 'Позапланове', day: 0, blk: null, silent: false };
+    var SM = { k: 'off', m: 'verify', day: 0, blk: null, silent: false, l: 'Позапланове' };
+    try { var _l = localStorage.getItem('sm_lbl'); if (_l === 'Аварійне' || _l === 'Позапланове') SM.l = _l; } catch (e) {}
     var TYPE = { on: 'cancel', off: 'off', emg: 'emergency', part: 'partial', rest: 'restore' };
     var HINTS = {
         on: 'Світло є на вказаний час: відключення в цей проміжок скасовується.',
@@ -1861,6 +1863,7 @@ async function sendResetDay(day) {
     function render() {
         document.querySelectorAll('#smSeg .nchip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-k') === SM.k); });
         document.querySelectorAll('#smEmg .nchip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-m') === SM.m); });
+        document.querySelectorAll('#smLbl .nchip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-l') === SM.l); });
         $s('smHint').textContent = HINTS[SM.k];
         $s('smStartLbl').textContent = LBL[SM.k][0];
         $s('smEndLbl').textContent = LBL[SM.k][1];
@@ -1875,6 +1878,9 @@ async function sendResetDay(day) {
     document.querySelectorAll('#smEmg .nchip').forEach(function (c) {
         c.addEventListener('click', function () { SM.m = c.getAttribute('data-m'); render(); });
     });
+    document.querySelectorAll('#smLbl .nchip').forEach(function (c) {
+        c.addEventListener('click', function () { SM.l = c.getAttribute('data-l'); try { localStorage.setItem('sm_lbl', SM.l); } catch (e) {} render(); });
+    });
 
     window.openStatusModal = function (day, sMin, eMin) {
         if (typeof isAdmin === 'undefined' || !isAdmin || !activeDates.length) return;
@@ -1884,10 +1890,8 @@ async function sendResetDay(day) {
         SM.k = 'off'; SM.m = 'verify'; SM.silent = false; if ($s('smSilent')) $s('smSilent').classList.remove('on');
         if (b && b.type === 'off') {
             SM.k = b.isEmergencyBlock ? 'emg' : 'off';
-            if (b.isEmergencyBlock) SM.label = b.emgLabel || 'Позапланове';
             if (b.emgMode) SM.m = b.emgMode; else if (b.isEmergencyBlock) SM.m = 'eta';
         } else if (b && b.isPartialBlock) SM.k = 'part';
-        $s('smEmgLabel').value = SM.label;
         $s('smCtx').textContent = (b ? 'Проміжок ' + hm(b.startMin) + '–' + (b.endMin >= 1440 ? '24:00' : hm(b.endMin)) + ' · ' : '') + activeDates[SM.day].toLowerCase() + (SM.day === 0 ? ' (сьогодні)' : ' (завтра)');
         defaults(); render();
         $s('statusModal').style.display = 'flex';
@@ -1938,7 +1942,7 @@ async function sendResetDay(day) {
         });
         return out;
     }
-    function sigs(a) { return JSON.stringify(a.map(function (x) { return [x.startMin, x.endMin, x.type, x.isEmergencyBlock ? ((x.emgMode || 'e') + ':' + (x.emgLabel || 'Позапланове')) : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); }
+    function sigs(a) { return JSON.stringify(a.map(function (x) { return [x.startMin, x.endMin, x.type, x.isEmergencyBlock ? (x.emgMode || 'e') : '', x.isPartialBlock ? 1 : 0, x.isHold ? 1 : 0]; })); }
     function buildItems() {
         var s = $s('smStart').value, e = $s('smEnd').value, end;
         if (!s) return { err: 'Вкажи час початку' };
@@ -1952,7 +1956,7 @@ async function sendResetDay(day) {
         var em = end === '24:00' ? 1440 : timeToMins(end);
         if (sm >= em) return { err: 'Час початку має бути раніше за час закінчення' };
         var items = [{ type: TYPE[SM.k], start: s, end: end }];
-        if (SM.k === 'emg') items[0].label = $s('smEmgLabel').value === 'Аварійне' ? 'Аварійне' : 'Позапланове';
+        if (SM.k === 'emg') items[0].lbl = SM.l;
         var b = target();
         if (b && b.type === 'off' && (SM.k === 'off' || (SM.k === 'emg' && SM.m === 'eta')) && sm <= b.startMin && em < b.endMin) {
             items.push({ type: 'cancel', start: minsToStr(em), end: b.endMin >= 1440 ? '24:00' : minsToStr(b.endMin) });
@@ -1962,7 +1966,7 @@ async function sendResetDay(day) {
     function simulate(items) {
         var dd = dbDays[activeDates[SM.day]] || {}, base = dd.intervals || [], oo = (dd.overrides || []).slice();
         items.forEach(function (it) {
-            var n = { type: it.type, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end), emgLabel: it.label || 'Позапланове' };
+            var n = { type: it.type, lbl: it.lbl, startStr: it.start, endStr: it.end, startMin: timeToMins(it.start), endMin: it.end === '24:00' ? 1440 : timeToMins(it.end) };
             if (n.type !== 'hold') oo = splitHolds(oo, n.startMin, n.endMin, base);
             oo.push(n);
         });
@@ -1975,7 +1979,7 @@ async function sendResetDay(day) {
         var sim = simulate(r.items), lo = Math.min(r.sm, r.em), hi = Math.max(r.sm, r.em), b = target();
         if (b) { lo = Math.min(lo, b.startMin); hi = Math.max(hi, b.endMin); }
         function desc(x) {
-            if (x.isEmergencyBlock) return x.emgOpen ? '⚠️ світла немає, ' + (x.emgMode === 'verify' ? 'уточнюємо' : 'час невідомий') : '⚠️ позапланове відключення';
+            if (x.isEmergencyBlock) return x.emgOpen ? '⚠️ світла немає, ' + (x.emgMode === 'verify' ? 'уточнюємо' : 'час невідомий') : '⚠️ ' + (x.emgLbl || 'Позапланове').toLowerCase() + ' відключення';
             if (x.isPartialBlock) return '🌓 частково';
             if (x.type === 'off') return '🔌 відключення';
             return x.isHold ? '💡 світло є · можливі зміни' : '💡 світло є';
@@ -2015,7 +2019,7 @@ async function sendResetDay(day) {
         var silent = SM.silent ? 1 : 0;
         $s('statusModal').style.display = 'none';
         if ($s('smSrc')) { $s('smSrc').value = ''; $s('smSrcCustom').value = ''; $s('smSrcCustom').style.display = 'none'; }
-        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items, silent: silent, notifyStatus: SM.k === 'on' ? 1 : 0 }, silent ? 'Оновлюємо статус (тихо)... 🔕' : 'Оновлюємо статус... ⚡');
+        await adminCall({ action: 'add_override', date: activeDates[SM.day], items: items, silent: silent }, silent ? 'Оновлюємо статус (тихо)... 🔕' : 'Оновлюємо статус... ⚡');
     };
     (function () { var sel = $s('smSrc'); if (!sel) return; SOURCE_LABELS.forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o); }); var c = document.createElement('option'); c.value = '__custom'; c.textContent = '✏️ Інше…'; sel.appendChild(c); sel.addEventListener('change', function () { var ci = $s('smSrcCustom'); ci.style.display = sel.value === '__custom' ? 'block' : 'none'; if (sel.value === '__custom') ci.focus(); }); })();
 })();
@@ -2249,10 +2253,6 @@ async function sendResetDay(day) {
         <button class="gbtn" id="gPub" onclick="genPublish()" disabled>🚀 Опублікувати в каналі</button>
         <div id="gStats" style="margin-top:18px; font-size:13px; color:#aaa; line-height:1.6;"></div>
         <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
-            <div style="font-size:13px; font-weight:900; color:#fbbf24; margin-bottom:8px;">⚡️ Контроль показників напруги</div>
-            <div id="gVoltUsers" style="font-size:12px; color:#aaa;">Завантажуємо…</div>
-        </div>
-        <div style="margin-top:18px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
             <div style="font-size:13px; font-weight:900; color:#d8b4fe; margin-bottom:8px;">👤 Інсайдери</div>
             <div id="gIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
         </div>
@@ -2360,29 +2360,9 @@ async function insToggle(i) {
     if (x.on && !confirm('Вимкнути спецдоступ для «' + x.label + '»?')) return;
     try { const r = await gasCall({ action: 'insider_set', label: x.label, on: x.on ? 0 : 1 }); if (r && r.ok) { window.insList = r.list; insRender(); } else alert('❌ Не збережено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
-async function voltUsersLoad() {
-    const host = $g('gVoltUsers'); if (!host) return;
-    try {
-        const r = await gasCall({ action: 'volt_users' });
-        if (!r || !r.ok) { host.textContent = 'Не вдалося завантажити'; return; }
-        host.innerHTML = (r.users || []).map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);">
-          <div style="min-width:0;"><div style="color:#eee;font-weight:700;">${String(x.name || 'Без імені').replace(/[&<>"]/g,'')}</div>
-          <div style="color:#777;line-height:1.4;">ID ${x.id} · ${x.count} показн. · ${x.value} В, ${String(x.street || '').replace(/[&<>"]/g,'')}</div></div>
-          <button onclick="voltUserSet('${x.id}',${x.banned ? 0 : 1})" style="flex:none;border:1px solid ${x.banned ? 'rgba(34,197,94,.35)' : 'rgba(239,68,68,.35)'};background:${x.banned ? 'rgba(34,197,94,.1)' : 'rgba(239,68,68,.1)'};color:${x.banned ? '#4ade80' : '#f87171'};border-radius:9px;padding:7px 9px;font-size:11px;font-weight:800;">${x.banned ? 'Розблокувати' : 'Обмежити'}</button>
-        </div>`).join('') || 'Показників ще немає';
-    } catch (e) { host.textContent = 'Не вдалося завантажити'; }
-}
-async function voltUserSet(id, on) {
-    if (on && !confirm('Обмежити цьому користувачу можливість передавати напругу?')) return;
-    try {
-        const r = await gasCall({ action: 'volt_user_set', id: id, on: on });
-        if (r && r.ok) voltUsersLoad(); else alert('Не вдалося змінити обмеження');
-    } catch (e) { alert('Немає відповіді від сервера'); }
-}
 async function openGen() {
     $g('genModal').style.display = 'flex';
     insLoad();
-    voltUsersLoad();
     const days = window.allDays || {}, keys = Object.keys(days).sort((a, b) => (days[b].updatedAt || '').localeCompare(days[a].updatedAt || ''));
     $g('gChips').innerHTML = keys.map(k => `<div class="nchip" data-k="${k}" onclick="genRender('${k}')">${k}</div>`).join('') || '<div style="color:#888;font-size:13px;">Графіків ще немає</div>';
     if (keys.length) genRender(keys[0]);
@@ -2446,7 +2426,7 @@ function onAppReady() {
     const sp = tg.initDataUnsafe?.start_param || '';
     if (sp === 'settings') openNotif(); else if (sp === 'gen' && isAdmin) openGen(); else showPromoMaybe();
     if (window.voteInit) window.voteInit();
-
+    if (window.wxAuto) window.wxAuto();
 }
 </script>
 
@@ -2549,7 +2529,7 @@ function onAppReady() {
 .vc-fill.on { background: var(--c-yellow); }
 .vc-fill.off { background: var(--c-red); }
 .vc-pct { width: 46px; flex-shrink: 0; text-align: right; font-size: 15px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
-.vc-note { margin-top: 14px; font-size: 13px; color: #ccc; line-height: 1.45; text-align: center; font-weight: 600; }
+.vc-note { margin-top: 14px; font-size: 13px; color: #ccc; line-height: 1.45; text-align: center; font-weight: 400; }
 .vc-total { margin-top: 4px; font-size: 12px; color: #777; text-align: center; }
 
 #vcCm { position: absolute; left: 14px; right: 14px; top: 0; height: 0; pointer-events: none; z-index: 3; }
@@ -2654,16 +2634,18 @@ function onAppReady() {
 #voltBub { position: fixed; left: 50%; width: min(350px, calc(100vw - 16px)); box-sizing: border-box; z-index: 900; display: flex; align-items: center; gap: 8px; opacity: 0; transform: translate(-50%, 6px); transition: opacity .35s ease, transform .35s ease; pointer-events: none; -webkit-tap-highlight-color: transparent; }
 #voltBub.single { width: min(300px, calc(100vw - 32px)); }
 #voltBub.show { opacity: 1; transform: translate(-50%, 0); }
-#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 9px 82px 9px 38px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; }
+#voltBub .vb-card { position: relative; flex: 1 1 auto; min-width: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 9px 8px 9px 12px; border-radius: 18px; background: rgba(20,20,20,.92); border: 1px solid rgba(251,191,36,.45); color: #fde68a; font-size: 12px; line-height: 1.35; text-align: left; pointer-events: none; }
 #voltBub.show .vb-card, #voltBub.show .vb-hist { pointer-events: auto; cursor: pointer; }
-#voltBub .vb-t { display: block; min-width: 0; }
+#voltBub .vb-t { display: block; flex: 1 1 auto; min-width: 0; }
 #voltBub .vb-l1 { display: block; font-size: 14px; font-weight: 800; color: #fde68a; }
 #voltBub .vb-l2 { display: block; font-size: 12px; font-weight: 500; color: #e6d48a; overflow-wrap: anywhere; }
-#voltBub .vb-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 16px; line-height: 1; }
-#voltBub .vb-share { position:absolute; right:43px; top:50%; transform:translateY(-50%); pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; gap:3px; flex:none; border:0; padding:4px 2px; background:transparent; color:#888; font:inherit; cursor:pointer; }
-#voltBub .vb-share i { font-style:normal; font-size:9px; color:#777; }
-#voltBub .vb-share:active { color:#fff; }
-#voltBub .vb-like { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 14px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#voltBub .vb-ico { flex: none; font-size: 16px; line-height: 1; }
+#voltBub .vb-act { flex: none; display: inline-flex; align-items: center; gap: 4px; }
+#voltBub .vb-like, #voltBub .vb-share { display: inline-flex; align-items: center; gap: 3px; height: 28px; min-width: 28px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 14px; background: rgba(20,20,20,.97); border: 1px solid rgba(251,191,36,.45); color: #fbbf24; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+#voltBub .vb-share { border-color: rgba(251,191,36,.22); color: #cdb978; }
+#voltBub .vb-share i { font-style: normal; line-height: 1; }
+#voltBub .vb-share i:empty { display: none; }
+#voltBub .vb-share svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #voltBub .vb-like i { font-style: normal; line-height: 1; }
 #voltBub .vb-like i:empty { display: none; }
 #voltBub .vb-like svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -2702,6 +2684,7 @@ function onAppReady() {
 .ann-like.on { color: #ef4444; background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.5); }
 .ann-like.on svg { fill: #ef4444; }
 .ann-like.pop svg { animation: vbPop .4s ease-out; }
+.ann-like.ann-share { color: #a1a1aa; }
 .hold-tag.hold-admin { cursor: pointer; padding: 5px 10px; -webkit-tap-highlight-color: transparent; }
 .hold-tag.hold-admin:active { background: rgba(249,115,22,.18); }
 .vc-sending .vc-btn { opacity: .45; pointer-events: none; }
@@ -2948,13 +2931,18 @@ function onAppReady() {
         if (CM.i >= CM.list.length) CM.i = 0;
         if (!CM.on) cmStop();
     }
+    var MUTE_TXT = { day: '24 год', week: 'тиждень', forever: 'назавжди' };
+    function mutedMsg(r) {
+        var l = (r && r.left) || 0, d = l > 25 * 864e5 ? 'назавжди' : l > 2 * 864e5 ? 'на тиждень' : 'на 24 години';
+        return '🚫 Ой, а у вас мут ' + d + '. Ну ми ж попереджали, що треба бути чемним. Що ж, можливо, за цей час ви нарешті зрозумієте, що означає «бути чемним». Якщо простіше - не пишіть усякої ху*ні. Гарного дня!';
+    }
     function cmChoose(text, done) {
         var o = document.createElement('div');
         o.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:10060;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);';
         var c = document.createElement('div');
-        c.style.cssText = 'background:#111;border:1px solid #333;border-radius:18px;padding:18px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);';
+        c.style.cssText = 'background:#111;border:1px solid #333;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.6);';
         var q = document.createElement('div'); q.style.cssText = 'color:#d4d4d8;font-size:14px;line-height:1.4;margin-bottom:16px;word-break:break-word;'; q.textContent = '«' + text + '»';
-        var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;';
+        var row = document.createElement('div');
         function btn(emoji, cap, mute) {
             var b = document.createElement('button'); b.type = 'button';
             b.style.cssText = 'flex:1;background:#1a1a1a;border:1px solid #333;border-radius:14px;padding:12px 6px;color:#fff;cursor:pointer;font-family:inherit;';
@@ -2964,9 +2952,11 @@ function onAppReady() {
             b.onclick = function (ev) { ev.stopPropagation(); o.remove(); done(mute); };
             return b;
         }
-        row.appendChild(btn('🗑️🤐', 'мут на 7 днів', 'week'));
-        row.appendChild(btn('🔒', 'мут назавжди', 'forever'));
+        row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;';
         row.appendChild(btn('🗑️', 'лише видалити', false));
+        row.appendChild(btn('🗑️🤐', '+ мут 24 год', 'day'));
+        row.appendChild(btn('🗑️🔇', '+ мут тиждень', 'week'));
+        row.appendChild(btn('🗑️⛔', '+ мут назавжди', 'forever'));
         var x = document.createElement('div'); x.textContent = 'Скасувати'; x.style.cssText = 'margin-top:14px;color:#71717a;font-size:13px;font-weight:700;cursor:pointer;';
         x.onclick = function (ev) { ev.stopPropagation(); o.remove(); };
         o.onclick = function (ev) { if (ev.target === o) o.remove(); };
@@ -2978,13 +2968,12 @@ function onAppReady() {
         if (isAdmin && ts) {
             b.style.pointerEvents = 'auto';
             b.onclick = function () {
+                var isV = text.charAt(0) === '⚡';
                 function doDel(mute) {
                     var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
-                    b.remove(); gasCall({ action: 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || 0 }).then(function (r) {
-                        if (r && r.muted && window.catToast) window.catToast(r.duration === 'forever' ? '🔒 Автор отримав безстроковий мут' : '🔇 Автор отримав мут на 7 днів', 2600);
-                    }).catch(function () {});
+                    b.remove();
+                    gasCall({ action: isV ? 'volt_del' : 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || '' }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут: ' + MUTE_TXT[mute], 2600); }).catch(function () {});
                 }
-                if (text.charAt(0) === '⚡') { if (confirm('Приховати «' + text + '»?')) doDel(false); return; }
                 cmChoose(text, doDel);
             };
         }
@@ -3035,7 +3024,7 @@ function onAppReady() {
             var e = r && r.error;
             if (e === 'cool') { try { localStorage.setItem('vt_cm_t', String(Date.now() - (300 - ((r && r.wait) || 300)) * 1000)); } catch (x) {} }
             if (e === 'cool' || e === 'off' || (r && r.stale)) { $v('vcCmRow').style.display = 'none'; }
-            var map = { long: 'Максимум 40 символів', link: 'Без посилань і @', empty: 'Напиши щось', cool: 'Наступний коментар через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Коментарі вимкнені', novote: 'Спочатку проголосуй', muted: '🚫 Ой, а у вас мут на 24 години. Ну ми ж попереджали, що треба бути чемним. Що ж, можливо, за цей час ви нарешті зрозумієте, що означає «бути чемним». Якщо простіше - не пишіть усякої ху*ні. Гарного дня!' };
+            var map = { long: 'Максимум 40 символів', link: 'Без посилань і @', empty: 'Напиши щось', cool: 'Наступний коментар через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Коментарі вимкнені', novote: 'Спочатку проголосуй', muted: mutedMsg(r) };
             $v('vcCmMsg').textContent = map[e] || (r && r.stale ? 'Опитування вже змінилося' : 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + (e || 'no response') + ']' : ''));
         }).catch(function (er) { VT.cmBusy = false; $v('vcCmSend').textContent = '➤'; $v('vcCmMsg').textContent = 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + ((er && er.message) || 'network') + ']' : ''); });
     }
@@ -3267,7 +3256,7 @@ function onAppReady() {
             }
             var e = r && r.error;
             if (e === 'cool') { try { localStorage.setItem('vt_vv_t', String(Date.now() - (300 - ((r && r.wait) || 300)) * 1000)); } catch (x) {} }
-            var map = { range: 'Введіть значення від 120 до 280 В', street: 'Оберіть вулицю зі списку', outage: 'Поки світла немає, показник не приймається', cool: 'Наступний показник через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', volt_banned: 'Можливість передавати показники напруги обмежена адміністратором', off: 'Зараз це вимкнено', novote: 'Спочатку проголосуй в опитуванні' };
+            var map = { range: 'Введіть значення від 120 до 280 В', street: 'Оберіть вулицю зі списку', outage: 'Поки світла немає, показник не приймається', cool: 'Наступний показник через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Зараз це вимкнено', novote: 'Спочатку проголосуй в опитуванні', muted: 'У вас мут, показники поки не приймаються' };
             vmStep(1);
             $v('vmMsg').textContent = map[e] || (r && r.stale ? 'Опитування вже змінилося' : 'Не вийшло, спробуй ще раз' + (isAdmin ? ' [' + (e || 'no response') + ']' : ''));
         }).catch(function () { VOLT.busy = false; $v('vmYes').textContent = 'Так, надіслати'; vmStep(1); $v('vmMsg').textContent = 'Не вийшло, спробуй ще раз'; });
@@ -3291,6 +3280,23 @@ function onAppReady() {
     var HIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>';
     var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
     var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+    var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+    function vbShared(ts) { try { return localStorage.getItem('vsh_' + ts) === '1'; } catch (e) { return false; } }
+    function tgShare(text) {
+        var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(text);
+        try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); }
+    }
+    window.tgShare = tgShare;
+    function vbShare() {
+        var v = VB.v; if (!v) return;
+        clearTimeout(VB.t); VB.t = setTimeout(vbHide, VB_TAG_MS);
+        tgShare('⚡️ Напруга: ' + (+v.v) + ' В, ' + String(v.a).replace(/\s*\(кол\.[^)]*\)/, '') + ' (' + voltAgo(v.ts) + ')');
+        if (vbShared(v.ts)) return;
+        var ts = v.ts;
+        try { localStorage.setItem('vsh_' + ts, '1'); } catch (e) {}
+        v.sh = (+v.sh || 0) + 1; vbRender(v);
+        gasCall({ action: 'volt_share', ts: ts }).then(function (r) { if (r && r.ok) { v.sh = r.n; if (VB.v && VB.v.ts === ts) vbRender(v); } }).catch(function () {});
+    }
     function vbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function vbLiked(ts) { try { return localStorage.getItem('vlk_' + ts) === '1'; } catch (e) { return false; } }
     function vbMark(ts, on) { try { if (on) localStorage.setItem('vlk_' + ts, '1'); else localStorage.removeItem('vlk_' + ts); } catch (e) {} }
@@ -3316,16 +3322,19 @@ function onAppReady() {
         };
         return b;
     };
-    window.annShareBtn = function (ts, n) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'ann-share'; b.setAttribute('aria-label', 'Поділитися інсайдом');
-        var cnt = Math.max(0, +n || 0);
-        b.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i>' + (cnt || '') + '</i>';
+    window.annShareBtn = function (ts, n, text) {
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Поділитися інсайдом');
+        var done = false; try { done = localStorage.getItem('ash_' + ts) === '1'; } catch (e) {}
+        var cnt = Math.max(+n || 0, done ? 1 : 0);
+        function draw() { b.className = 'ann-like ann-share'; b.innerHTML = SHARE + '<i>' + (cnt > 0 ? cnt : '') + '</i>'; }
+        draw();
         b.onclick = function (e) {
             e.stopPropagation();
-            gasCall({ action: 'share', kind: 'insight', id: String(ts) }).then(function (r) { if (r && r.ok) { cnt = r.n; b.querySelector('i').textContent = cnt || ''; } }).catch(function () {});
-            var txt = ''; try { txt = ($v('toastText') || {}).innerText || ''; } catch (x) {}
-            var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
-            try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); }
+            tgShare(text);
+            if (done) return;
+            done = true; cnt++; try { localStorage.setItem('ash_' + ts, '1'); } catch (e2) {}
+            draw();
+            gasCall({ action: 'ins_share', ts: ts }).then(function (r) { if (r && r.ok) { cnt = r.n; draw(); } }).catch(function () {});
         };
         return b;
     };
@@ -3378,10 +3387,10 @@ function onAppReady() {
         if (!VB.el) return;
         VB.v = v;
         var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
-        var shN = (window.shareCounts || {})['volt:' + v.ts] || 0;
+        var shn = Math.max(+v.sh || 0, vbShared(v.ts) ? 1 : 0);
         VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
-            + '<button type="button" class="vb-share" aria-label="Поділитися показником"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg><i>' + (shN || '') + '</i></button>'
-            + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button>';
+            + '<span class="vb-act"><button type="button" class="vb-share" aria-label="Поділитися показником">' + SHARE + '<i>' + (shn > 0 ? shn : '') + '</i></button>'
+            + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button></span>';
         VB.el.classList.toggle('single', n < 2);
         VB.hist.querySelector('b').textContent = (VB.i + 1) + '/' + n;
         vbSpark();
@@ -3404,17 +3413,6 @@ function onAppReady() {
         if (VB.live) { VB.seenTs = Math.max(VB.seenTs, items[0].ts); vbRender(items[k], false, false); }
         if (pulse && gotNew && k === 0 && VB.el) { try { VB.el.animate([{ transform: 'translate(-50%, 0) scale(1.08)' }, { transform: 'translate(-50%, 0) scale(1)' }], { duration: 260, easing: 'ease-out' }); } catch (e) {} }
     }
-    function vbShare() {
-        var v = VB.v; if (!v) return;
-        var counter = VB.card && VB.card.querySelector('.vb-share i');
-        if (counter) counter.textContent = String((parseInt(counter.textContent, 10) || 0) + 1);
-        gasCall({ action: 'share', kind: 'volt', id: String(v.ts) }).then(function (r) {
-            if (r && r.ok && counter) counter.textContent = r.n || '';
-        }).catch(function () {});
-        var txt = '⚡️ Напруга: ' + (+v.v) + ' В · ' + v.a;
-        var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
-        try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (e) { window.open(url, '_blank'); }
-    }
     function vbLike() {
         var v = VB.v; if (!v || VB.likeBusy || vbLiked(v.ts)) return;
         VB.likeBusy = true;
@@ -3433,21 +3431,25 @@ function onAppReady() {
     }
     function vbClick(e) {
         var t = e.target;
-        if (t && t.closest && t.closest('.vb-share')) { e.stopPropagation(); vbShare(); return; }
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
+        if (t && t.closest && t.closest('.vb-share')) { e.stopPropagation(); vbShare(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
         voltFromCapsule();
     }
-    
+    function vbWarm() { gasCall({ action: 'vote_get' }).then(function (r) { if (r && r.ok) VB.gate = { t: Date.now(), r: r }; }).catch(function () {}); }
     function voltFromCapsule() {
         if (VB.opening) return;
         VB.opening = true; clearTimeout(VB.t);
-        if (VB.plus) { VB.plus.classList.add('loading'); VB.plus.setAttribute('aria-busy', 'true'); }
-        function rearm() { if (VB.plus) { VB.plus.classList.remove('loading'); VB.plus.removeAttribute('aria-busy'); } VB.t = setTimeout(vbHide, VB_TAG_MS); }
+        function rearm() { VB.t = setTimeout(vbHide, VB_TAG_MS); }
         function toast(t, ms) { if (window.catToast) window.catToast(t, ms || 2800); }
-        gasCall({ action: 'vote_get' }).then(function (r) {
-            VB.opening = false;
-            if (VB.plus) { VB.plus.classList.remove('loading'); VB.plus.removeAttribute('aria-busy'); }
+        function spin(on) { if (VB.plus) VB.plus.classList.toggle('busy', on); }
+        spin(true);
+        var g = VB.gate, cached = g && Date.now() - g.t < 45000 && g.r && g.r.active && g.r.slot && g.r.mine != null;
+        var P = cached ? Promise.resolve(g.r) : gasCall({ action: 'vote_get' });
+        if (cached) vbWarm();
+        P.then(function (r) {
+            VB.opening = false; spin(false);
+            if (r && r.ok) VB.gate = { t: Date.now(), r: r };
             if (!r || !r.ok) { toast('⚠️ Не вдалося, спробуй ще раз', 2400); rearm(); return; }
             if (!r.active || !r.slot) { toast('🌙 Зараз показники не приймаються', 2600); rearm(); return; }
             if (r.mine == null) {
@@ -3458,20 +3460,22 @@ function onAppReady() {
             VT.cmSlot = r.slot;
             $v('vcVoltOpen').className = 'vc-volt-open' + ((r.expect === 'off' && !window.verifyInfo) ? ' dis' : '');
             voltOpen(); rearm();
-        }).catch(function () { VB.opening = false; toast('⚠️ Немає звʼязку, спробуй ще раз', 2400); rearm(); });
+        }).catch(function () { VB.opening = false; spin(false); toast('⚠️ Немає звʼязку, спробуй ще раз', 2400); rearm(); });
     }
     function vbAdminDel() {
         var v = VB.v; if (!v || VB.busy) return;
-        if (!confirm('Прибрати показник «' + (+v.v) + ' В, ' + v.a + '»?')) return;
+        cmChoose((+v.v) + ' В, ' + v.a, function (mute) { vbDoDel(v, mute); });
+    }
+    function vbDoDel(v, mute) {
         VB.busy = true;
-        gasCall({ action: 'volt_del', ts: v.ts }).then(function (r) {
+        gasCall({ action: 'volt_del', ts: v.ts, mute: mute || '' }).then(function (r) {
             if (!(r && r.ok)) { VB.busy = false; if (window.catToast) window.catToast('❌ Не вдалося прибрати', 2400); return; }
             return loadFeed(true).then(function (j) {
                 VB.busy = false;
                 var items = vbClean(j && j.voltAll, j && j.volt).filter(function (x) { return x.ts !== v.ts; });
                 if (items.length) { VB.touched = true; VB.v = null; vbMerge(items, false); }
                 else { window.voltLast = null; window.voltList = null; VB.list = []; vbHide(); }
-                if (window.catToast) window.catToast('🧹 Показник прибрано', 2200);
+                if (window.catToast) window.catToast(r.muted ? '🧹 Прибрано, автору мут: ' + MUTE_TXT[mute] : '🧹 Показник прибрано', 2400);
             });
         }).catch(function () { VB.busy = false; if (window.catToast) window.catToast('❌ Немає відповіді від сервера', 2400); });
     }
@@ -3503,6 +3507,7 @@ function onAppReady() {
     function showVb(items, ms, plus) {
         if (!VB.el) vbBuild();
         VB.el.classList.toggle('withplus', !!plus);
+        if (plus && !(VB.gate && Date.now() - VB.gate.t < 30000)) vbWarm();
         VB.list = items; VB.i = 0; VB.touched = false; VB.used = true; VB.live = true; VB.seenTs = items[0].ts;
         vbRender(items[0]);
         vbPlace();
@@ -4590,16 +4595,9 @@ var CAT_CONFIG = {
 .wx-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 8px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #ddd; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .wx-btn span { font-size: 34px; line-height: 1.1; }
 .wx-btn:active { background: rgba(251,191,36,.15); border-color: rgba(251,191,36,.5); }
-
-.crowd-line .cl-txt, .crowd-line .cl-a { font-weight: 500; }
-@media (max-width: 380px) {
-  .interval { font-size: 16px; }
-  .badge-modifier { font-size: 11px; font-weight: 600; }
-  .slot-share-count { font-size: 9px; }
-}
 </style>
 
-<div id="wxModal"  style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+<div id="wxModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10000; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
     <div style="background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 360px; padding: 22px 20px 18px; box-sizing: border-box; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
         <div style="text-align: center; font-size: 18px; font-weight: 900; color: #fff; margin-bottom: 8px;">🎛️ Погода в додатку</div>
         <div style="text-align: center; font-size: 12px; color: #999; line-height: 1.45; margin-bottom: 16px;">Ефект побачать усі, хто відкриє додаток протягом 30 хвилин. По одному разу на людину, кілька секунд.</div>
@@ -4610,6 +4608,7 @@ var CAT_CONFIG = {
             <button class="wx-btn" type="button" onclick="wxPick('wind')"><span>💨</span>Вітер</button>
         </div>
         <button class="vm-alt" type="button" onclick="wxPick('clear')">🧹 Прибрати погоду</button>
+        <button class="vm-alt" type="button" id="wxAutoBtn" onclick="wxAutoToggle()">❄️ Авто-сніг взимку: …</button>
         <div class="vm-close" onclick="closeWx()">Закрити</div>
     </div>
 </div>
@@ -4752,8 +4751,8 @@ var CAT_CONFIG = {
   window.wxPlay = play;
 
   var queued = false, autoDone = false;
-  
-  var AUTO_SNOW = false, AUTO_MONTHS = [], AUTO_GAP_MIN = 20;
+  var AUTO_SNOW = false, AUTO_MONTHS = [11, 0, 1], AUTO_GAP_MIN = 20;
+  window.wxAutoSet = function (on) { AUTO_SNOW = !!on; };
   window.wxAuto = function () {
     if (!AUTO_SNOW || autoDone || RM || LITE || queued || cur) return;
     autoDone = true;
@@ -4782,7 +4781,17 @@ var CAT_CONFIG = {
     }, 700);
   };
 
-  window.openWx = function () { $w('wxModal').style.display = 'flex'; };
+  window.openWx = function () { $w('wxModal').style.display = 'flex'; wxAutoDraw(); };
+  function wxAutoDraw() { var b = $w('wxAutoBtn'); if (b) b.textContent = '❄️ Авто-сніг взимку: ' + (AUTO_SNOW ? 'увімкнено' : 'вимкнено'); }
+  window.wxAutoToggle = function () {
+    if (busy || typeof gasCall !== 'function') return;
+    busy = true; var want = !AUTO_SNOW;
+    gasCall({ action: 'set_weather_auto', on: want ? 1 : 0 }).then(function (r) {
+      busy = false;
+      if (r && r.ok) { AUTO_SNOW = want; wxAutoDraw(); if (window.catToast) window.catToast(want ? '❄️ Авто-сніг увімкнено для всіх' : '🧹 Авто-сніг вимкнено для всіх', 2400); }
+      else if (window.catToast) window.catToast('❌ Не вийшло', 2400);
+    }).catch(function () { busy = false; if (window.catToast) window.catToast('❌ Немає відповіді від сервера', 3000); });
+  };
   window.closeWx = function () { $w('wxModal').style.display = 'none'; };
   window.wxPick = function (k) {
     if (busy || typeof gasCall !== 'function') return;
@@ -4803,48 +4812,37 @@ var CAT_CONFIG = {
 
 
 <style id="v2css">
-
 #voteCard:not(.show) #vcCm, #voteCard:not(.show) .vc-bub { visibility: hidden !important; animation: none !important; }
-
 
 #voltTag { width: 32px; border: 2px solid rgba(251,191,36,.7); border-right: 0; background: rgba(26,23,15,.92); box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); }
 #voltTag.show { opacity: .8; }
 #voltTag svg { width: 17px; height: 17px; }
 @keyframes vtNew { 0%, 100% { opacity: .8; box-shadow: -3px 0 12px rgba(251,191,36,.2), inset 0 0 9px rgba(251,191,36,.14); } 50% { opacity: 1; box-shadow: -4px 0 18px rgba(251,191,36,.7), inset 0 0 10px rgba(251,191,36,.3); } }
 
-
-#voltBub .vb-plus { display: none; flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: rgba(20,20,20,.7); border: 2px solid rgba(251,191,36,.6); color: #fbbf24; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
+#voltBub .vb-plus { position: relative; display: none; flex: none; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: rgba(20,20,20,.7); border: 2px solid rgba(251,191,36,.6); color: #fbbf24; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: inherit; }
 #voltBub.withplus .vb-plus { display: inline-flex; }
 #voltBub .vb-plus svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 #voltBub .vb-plus:active { transform: scale(.92); box-shadow: 0 0 12px rgba(251,191,36,.45); }
-#voltBub .vb-plus.loading { pointer-events: none; color: transparent; position: relative; }
-#voltBub .vb-plus.loading svg { opacity: 0; }
-#voltBub .vb-plus.loading::after { content: ''; position: absolute; width: 16px; height: 16px; border: 2px solid rgba(251,191,36,.25); border-top-color: #fbbf24; border-radius: 50%; animation: miniSpin .65s linear infinite; }
+#voltBub .vb-plus.busy { pointer-events: none; }
+#voltBub .vb-plus.busy svg { opacity: 0; }
+#voltBub .vb-plus.busy::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2.4px solid rgba(251,191,36,.25); border-top-color: #fbbf24; animation: vbSpin .7s linear infinite; }
+@keyframes vbSpin { to { transform: rotate(360deg); } }
 #voltBub.show .vb-plus { pointer-events: auto; }
 #voltBub .vb-spark { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 3px rgba(253,224,71,.7)); }
 
-
-.slot-share { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; flex: none; min-width: 14px; height: 18px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
-.slot-share-count, .ann-share i { font-style: normal; font-size: 9px; line-height: 1; font-weight: 600; color: #777; }
-.ann-share { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin-left: 9px; padding: 4px 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 9px; background: rgba(255,255,255,.035); color: #999; font: inherit; cursor: pointer; vertical-align: middle; }
-.ann-share svg { flex: none; }
-.ann-share:active { color: #fff; background: rgba(255,255,255,.1); }
-
+.slot-share { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; margin: 0 0 0 -2px; padding: 0; border: 0; background: transparent; color: #888; cursor: pointer; transition: color .25s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; }
 .slot-share::after { content: ''; position: absolute; top: -12px; bottom: -12px; left: -10px; right: -12px; }
 .slot-share svg { display: block; width: 14px; height: 14px; }
 .slot-share.hl { color: #fff; }
 .tl-head .time-col.sh-hl, .time-col.sh-hl { opacity: .55; transition: opacity .15s; }
 body.no-share .tl-item.active-now .slot-share { display: none; }
 
-
 #toastText ul, #toastText ol { margin: 6px 0; padding-left: 20px; }
 #toastText li { margin: 2px 0; }
 #toastText p, #toastText div { margin: 0 0 4px; }
 
-
 .sm-pv { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px dashed rgba(255,255,255,.18); font-size: 13px; line-height: 1.5; color: #ddd; }
 .sm-pv-t { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .5px; color: #888; margin-bottom: 4px; }
-
 
 .am-card { background: #111; border: 1px solid #333; border-radius: 20px; padding: 18px 18px 16px; width: 100%; max-width: 420px; max-height: 94vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); box-sizing: border-box; }
 .am-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
@@ -4908,19 +4906,10 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 
 <script>
 (function () {
-    
     function doShare(it, hlEl) {
         var txt = ''; try { txt = decodeURIComponent((it && it.getAttribute('data-share')) || ''); } catch (x) {}
         if (!txt) return;
         if (hlEl) { hlEl.classList.add(hlEl.classList.contains('slot-share') ? 'hl' : 'sh-hl'); setTimeout(function () { hlEl.classList.remove('hl'); hlEl.classList.remove('sh-hl'); }, 450); }
-        var sid = ''; try { sid = decodeURIComponent((it && it.getAttribute('data-share-id')) || (hlEl && hlEl.getAttribute('data-share-id')) || ''); } catch (x) {}
-        if (sid && typeof gasCall === 'function') {
-            var counter = it.querySelector('.slot-share-count');
-            if (counter) counter.textContent = String((parseInt(counter.textContent, 10) || 0) + 1);
-            gasCall({ action: 'share', kind: 'slot', id: sid }).then(function (r) {
-                if (r && r.ok && counter) counter.textContent = r.n || '';
-            }).catch(function () {});
-        }
         var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(txt);
         setTimeout(function () { try { if (tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank'); } catch (x) { window.open(url, '_blank'); } }, 220);
     }
@@ -4941,7 +4930,6 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
         doShare(it, it.querySelector('.slot-share') || tc);
     }, false);
 
-    
     var $a = function (id) { return document.getElementById(id); };
     function amPrev() { if (window.annRender) window.annRender($a('amPrev'), $a('amText').value); if (!$a('amText').value.trim()) $a('amPrev').textContent = ''; }
     function amSel() { var t = $a('amText'); return { t: t, s: t.selectionStart, e: t.selectionEnd, v: t.value }; }
@@ -4993,7 +4981,6 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
         await adminCall({ action: 'clear_announcement' }, 'Оновлюємо ... 🤫');
     };
 
-    
     var CH = { on: 1, volt: 1, pub: 1, warn: 1, night: 1 }, chBusy = false;
     var SW = { on: 'chSwOn', volt: 'chSwVolt', pub: 'chSwPub', warn: 'chSwWarn', night: 'chSwNight' };
     function chRender() {
