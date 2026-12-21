@@ -2298,6 +2298,7 @@ async function sendResetDay(day) {
       <div class="adm-sec">⚡ Хто передає напругу</div>
       <div class="adm-hint">Останні показники з усіма даними. Мут діє на коментарі й напругу.</div>
       <div id="pVolt" class="pv-list">Завантажуємо…</div>
+      <button type="button" class="ul-bulk" onclick="pvClearAll()">🧹 Стерти весь журнал показників</button>
       <div class="adm-sec" style="margin-top:22px;">👤 Інсайдери</div>
       <div id="pIns" style="font-size:13px; color:#aaa;">Завантажуємо…</div>
     </div>
@@ -2507,7 +2508,8 @@ function pvRender() {
         const nm = stEsc(x.name || 'без імені'), un = x.un ? '@' + stEsc(x.un) : 'без юзернейма';
         const rows = x.last.map(r => '<div class="pv-r' + ((r[0] < 150 || r[0] > 255) ? ' bad' : '') + '"><b>' + r[0] + ' В</b> · ' + stEsc(String(r[2]).replace(/\s*\(кол\.[^)]*\)/, '')) + ' · ' + pvAgo(r[1]) + (/видал/.test(r[3]) ? ' · <em>' + stEsc(r[3]) + '</em>' : '') + '</div>').join('') || '<div class="pv-r" style="color:#666">показників у журналі немає</div>';
         const vfb = x.admin ? '' : '<button class="pv-b' + (x.vf === 1 ? ' ok' : '') + '" onclick="pvVf(' + i + ',1)">🔵 Надійний</button><button class="pv-b' + (x.vf === 2 ? ' ok' : '') + '" onclick="pvVf(' + i + ',2)">🟢 Надійний</button>';
-        const act = vfb + (x.admin ? '' : (x.left > 0
+        const clr = '<button class="pv-b bad" onclick="pvClear(' + i + ')">🗑 Журнал</button>';
+        const act = vfb + clr + (x.admin ? '' : (x.left > 0
             ? '<div class="pv-muted">🔇 мут: ' + pvLeft(x.left) + '</div><button class="pv-b ok" onclick="pvMute(' + i + ',\'off\')">Зняти мут</button>'
             : '<button class="pv-b" onclick="pvMute(' + i + ',\'day\')">🤐 24 год</button><button class="pv-b" onclick="pvMute(' + i + ',\'week\')">🔇 тиждень</button><button class="pv-b bad" onclick="pvMute(' + i + ',\'forever\')">⛔ назавжди</button>'));
         return '<div class="pv-card"><div class="pv-top"><b>' + nm + '</b>' + (x.vf ? '<span class="ul-vf">' + window.vfSvg(x.vf, 14) + '</span>' : '') + '<span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + rows + '<div class="pv-act">' + act + '</div></div>';
@@ -2516,6 +2518,15 @@ function pvRender() {
 async function pvLoad() {
     $g('pVolt').textContent = 'Завантажуємо…';
     try { const r = await gasCall({ action: 'volt_users' }); if (r && r.ok) { window.pvList = r.list || []; pvRender(); } else $g('pVolt').textContent = 'Не вдалося завантажити'; } catch (e) { $g('pVolt').textContent = 'Не вдалося завантажити'; }
+}
+async function pvClear(i) {
+    const x = window.pvList[i]; if (!x) return;
+    if (!confirm('Стерти журнал показників користувача «' + (x.name || x.id) + '»? Мут і позначка залишаться.')) return;
+    try { const r = await gasCall({ action: 'volt_log_clear', uid: x.id }); if (r && r.ok) pvLoad(); else alert('❌ Не видалено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
+}
+async function pvClearAll() {
+    if (!confirm('Стерти ВЕСЬ журнал показників? Мути й позначки залишаться.')) return;
+    try { const r = await gasCall({ action: 'volt_log_clear' }); if (r && r.ok) pvLoad(); else alert('❌ Не видалено'); } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
 async function pvVf(i, lv) {
     const x = window.pvList[i]; if (!x) return;
