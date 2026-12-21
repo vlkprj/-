@@ -594,8 +594,19 @@
     const iconBulb = `<svg class="interval-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1.2 1.5-2.5 1.5-4a6 6 0 0 0-6-6 6 6 0 0 0-6 6c0 1.4.5 2.7 1.5 4 .7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`;
     const iconZapOff = `<svg class="interval-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 8.5L3 14h9l-1 8 5.5-5.5"></path><path d="M16 10h5l-1.5 1.5"></path><path d="M12.4 6.6L13 2l-2.6 2.6"></path></svg>`;
     const iconWarning = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2L1 21h22L12 2zm0 3.5L20.5 19h-17L12 5.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg>`;
-    const statusIconOn = `<svg viewBox="0 0 24 24" width="16" height="16" fill="var(--c-yellow)"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
-    const statusIconOff = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--c-red)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 8.5L3 14h9l-1 8 5.5-5.5"></path><path d="M16 10h5l-1.5 1.5"></path><path d="M12.4 6.6L13 2l-2.6 2.6"></path></svg>`;
+    const statusIconOnOld = `<svg viewBox="0 0 24 24" width="16" height="16" fill="var(--c-yellow)"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+    const statusIconOffOld = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--c-red)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M8.5 8.5L3 14h9l-1 8 5.5-5.5"></path><path d="M16 10h5l-1.5 1.5"></path><path d="M12.4 6.6L13 2l-2.6 2.6"></path></svg>`;
+    const iconBoltOn = `<svg class="interval-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"><path d="M18.4 1 5.4 13.1h6L5.9 23.2 19.6 10.2h-6.4z"/></svg>`;
+    const iconBoltOff = `<svg class="interval-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M18.4 1 5.4 13.1h6L5.9 23.2 19.6 10.2h-6.4z"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>`;
+    const statusBoltOn = `<svg viewBox="0 0 24 24" width="22" height="22" fill="var(--c-yellow)" stroke="var(--c-yellow)" stroke-width="1.3" stroke-linejoin="round"><path d="M18.4 1 5.4 13.1h6L5.9 23.2 19.6 10.2h-6.4z"/></svg>`;
+    const statusBoltOff = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--c-red)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M18.4 1 5.4 13.1h6L5.9 23.2 19.6 10.2h-6.4z"/><line x1="3" y1="3" x2="21" y2="21" stroke-width="2.6"/></svg>`;
+    function icn(k) {
+        const o = !!window.ICONS_OLD;
+        if (k === 'sOn') return o ? statusIconOnOld : statusBoltOn;
+        if (k === 'sOff') return o ? statusIconOffOld : statusBoltOff;
+        if (k === 'tOn') return o ? iconBulb : iconBoltOn;
+        return o ? iconZapOff : iconBoltOff;
+    }
 
     let dbDays = {};
     let globalAnnouncement = null;
@@ -888,6 +899,7 @@ async function sendResetDay(day) {
         window.crowdInfo = result.crowd || null;
         window.voltLast = result.volt || null;
         window.voltList = result.voltAll || null;
+        window.ICONS_OLD = !!result.icOld;
         if (window.voltBubble) window.voltBubble(window.voltLast, window.voltList);
         if (window.wxAutoSet) window.wxAutoSet(result.wxAuto);
         if (window.wxCheck) window.wxCheck(result.wx);
@@ -993,6 +1005,19 @@ async function sendResetDay(day) {
                                 const plain = String(document.getElementById('toastText').innerText || '').replace(/\s+/g, ' ').trim();
                                 row.appendChild(window.annShareBtn(data.announcementTs, +result.insSh || 0, 'ℹ️ ' + plain + (data.announcementBy ? ' (інсайд від ' + data.announcementBy + ')' : '')));
                             }
+                            const ago = document.createElement('span');
+                            ago.style.cssText = 'margin-left: auto; opacity: .55; font-size: 11px; font-weight: 500; white-space: nowrap;';
+                            ago.textContent = (function (ts) {
+                                const m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
+                                if (m < 1) return 'щойно';
+                                if (m < 60) return m + ' хв тому';
+                                const h = Math.floor(m / 60);
+                                if (h < 24) return h + ' год тому';
+                                const d = Math.floor(h / 24);
+                                if (d < 2) return 'вчора';
+                                return d + (d < 5 ? ' дні тому' : ' днів тому');
+                            })(+data.announcementTs);
+                            row.appendChild(ago);
                             by.appendChild(row);
                         }
                         by.style.display = 'block'; by.style.marginTop = hasLab ? '6px' : '10px';
@@ -1235,7 +1260,7 @@ async function sendResetDay(day) {
                     badgeHtml = `<div class="badge-row"><div class="badge on">${iconLightningSVG}<span class="bt">${lightText}</span></div></div>`;
                 }
 
-                const intIcon = isEmergency ? iconZapOff : (isPartial ? iconWarning : (isVisuallyOn ? iconBulb : iconZapOff));
+                const intIcon = isEmergency ? icn('tOff') : (isPartial ? iconWarning : (isVisuallyOn ? icn('tOn') : icn('tOff')));
 
                 let dotsHtml = '';
                 if (i < displayIntervals.length - 1) {
@@ -1702,7 +1727,7 @@ async function sendResetDay(day) {
                 document.getElementById('mascotImg').style.display = 'none';
                 currentMascotState = 'placeholder';
             } else if (currentState === 'off') {
-                timerStatus.innerHTML = `${statusIconOff} Світла немає`;
+                timerStatus.innerHTML = `${icn('sOff')} Світла немає`;
                 timerStatus.style.color = 'var(--c-red)';
                 timerDisplay.className = 'timer-time off';
                 timerDisplay.style.color = '';
@@ -1712,7 +1737,7 @@ async function sendResetDay(day) {
                                applyMascot('off', mascotConfused);
 
             } else {
-                timerStatus.innerHTML = `${statusIconOn} Світло є`;
+                timerStatus.innerHTML = `${icn('sOn')} Світло є`;
                 timerStatus.style.color = 'var(--c-yellow)';
                 timerDisplay.className = 'timer-time on';
                 timerDisplay.style.color = '';
@@ -2240,7 +2265,7 @@ async function sendResetDay(day) {
         </div>
         <div id="nStatus" style="min-height:22px; margin-top:14px; font-size:14px; color:#aaa; text-align:center; line-height:1.45;"></div>
         <div style="margin-top:10px; font-size:13px; color:#777; line-height:1.45; text-align:center;">Сповіщення приходять від бота в Telegram. Їх можна вимкнути тут в меню нижче будь-коли. Вночі та рано вранці (23:00–07:00) приходять без звуку.</div>
-        <div onclick="nSet('all',0)" style="margin-top:16px; text-align:center; color:#d9463b; font-size:15px; font-weight:800; cursor:pointer; padding:6px;">Вимкнути все</div>
+        <button type="button" onclick="nSet('all',0)" style="display:block; width:100%; margin-top:16px; padding:13px 16px; border-radius:14px; border:1px solid rgba(217,70,59,0.5); background:rgba(217,70,59,0.1); color:#f0867d; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;">Вимкнути все</button>
     </div>
   </div>
 </div>
@@ -2397,8 +2422,80 @@ async function openStats() {
             + '<div class="adm-hint" style="text-align:center;">Відсотки від усіх користувачів</div>'
             + stSec('🔔 Сповіщення', [['Зміни в графіку', s.chg], ['Новий графік', s.pub]], t, 'y')
             + stSec('🕑 Нагадування перед відключенням', [['за 10 хв', s.r10 || 0], ['за 30 хв', s.r30], ['за 1 год', s.r60], ['за 2 год', s.r120]], t, 'o')
-            + stSec('💡 Коли зʼявиться світло', [['за 1 хв', s.l1], ['за 5 хв', s.l5], ['за 10 хв', s.l10], ['за 20 хв', s.l20]], t, 'g');
+            + stSec('💡 Коли зʼявиться світло', [['за 1 хв', s.l1], ['за 5 хв', s.l5], ['за 10 хв', s.l10], ['за 20 хв', s.l20]], t, 'g')
+            + ulSec();
+        UL.q = ''; UL.f = 'all'; ulChips(); ulLoad();
     } catch (e) { $g('stBody').innerHTML = '<div class="adm-hint">Не вдалося завантажити</div>'; }
+}
+window.UL = { q: '', f: 'all', list: [], total: 0, tm: null, seq: 0 };
+function ulSec() {
+    return '<div class="adm-sec" style="margin-top:26px;">👤 Профілі</div>'
+        + '<input id="ulQ" class="ul-q" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Пошук: імʼя, @username або id" oninput="ulSearch(this.value)">'
+        + '<div class="ul-chips" id="ulChips"></div><div id="ulList"></div><div id="ulBulk"></div>';
+}
+function ulChips() {
+    const c = [['all', 'Усі'], ['vf', 'Перевірені'], ['s30', 'Неактивні 30+ дн'], ['s90', '90+ дн']];
+    $g('ulChips').innerHTML = c.map(x => '<button type="button" class="ul-chip' + (UL.f === x[0] ? ' on' : '') + '" onclick="ulFilter(\'' + x[0] + '\')">' + x[1] + '</button>').join('');
+}
+function ulFilter(f) { UL.f = f; ulChips(); ulLoad(); }
+function ulSearch(v) { UL.q = String(v || '').trim(); clearTimeout(UL.tm); UL.tm = setTimeout(ulLoad, 350); }
+function ulArgs() { const a = { action: 'users_list', q: UL.q }; if (UL.f === 'vf') a.only = 'vf'; if (UL.f === 's30') a.stale = 30; if (UL.f === 's90') a.stale = 90; return a; }
+async function ulLoad() {
+    const my = ++UL.seq; $g('ulList').innerHTML = '<div class="adm-hint">Завантажуємо…</div>'; $g('ulBulk').innerHTML = '';
+    try {
+        const r = await gasCall(ulArgs());
+        if (my !== UL.seq) return;
+        if (!r || !r.ok) throw new Error('no');
+        UL.list = r.list || []; UL.total = r.total || 0; ulDraw();
+    } catch (e) { if (my === UL.seq) $g('ulList').innerHTML = '<div class="adm-hint">Не вдалося завантажити</div>'; }
+}
+function ulOpen(i) {
+    const x = UL.list[i]; if (!x) return;
+    const w = window.Telegram.WebApp, url = x.un ? 'https://t.me/' + x.un : 'tg://user?id=' + x.id;
+    try { if (w.openTelegramLink) w.openTelegramLink(url); else window.open(url, '_blank'); } catch (e) { window.open(url, '_blank'); }
+}
+function ulDraw() {
+    const l = UL.list;
+    let h = '<div class="adm-hint" style="margin:8px 0 6px;">Знайдено: ' + UL.total + (UL.total > l.length ? ' · показано ' + l.length : '') + '</div>';
+    if (!l.length) h += '<div class="adm-hint">Нікого не знайдено</div>';
+    h += l.map((x, i) => {
+        const badge = x.vf ? '<span class="ul-vf">' + window.vfSvg(x.vf, 14) + '</span>' : '';
+        const nm = stEsc(x.name || 'без імені'), un = x.un ? '@' + stEsc(x.un) : 'id ' + stEsc(x.id);
+        const meta = (x.last ? 'був ' + pvAgo(x.last / 1000) : 'не заходив') + (x.sub ? ' · є сповіщення' : '') + (x.muted ? ' · 🔇' : '');
+        const act = x.admin ? '' : '<div class="ul-act">'
+            + '<button type="button" class="ul-b' + (x.vf === 1 ? ' on' : '') + '" onclick="ulVf(' + i + ',1)">' + window.vfSvg(1, 14) + '</button>'
+            + '<button type="button" class="ul-b' + (x.vf === 2 ? ' on' : '') + '" onclick="ulVf(' + i + ',2)">' + window.vfSvg(2, 14) + '</button>'
+            + '<button type="button" class="ul-b del" onclick="ulDel(' + i + ')">🗑</button></div>';
+        return '<div class="ul-row"><div class="ul-main" onclick="ulOpen(' + i + ')"><div class="ul-n"><b>' + nm + '</b>' + badge + '</div><div class="ul-u">' + un + '</div><div class="ul-m">' + meta + '</div></div>' + act + '</div>';
+    }).join('');
+    $g('ulList').innerHTML = h;
+    if (UL.f === 's30' || UL.f === 's90') $g('ulBulk').innerHTML = '<button type="button" class="ul-bulk" onclick="ulBulk(' + (UL.f === 's30' ? 30 : 90) + ')">🧹 Видалити неактивних ' + (UL.f === 's30' ? '30' : '90') + '+ дн без сповіщень</button>';
+}
+async function ulVf(i, lv) {
+    const x = UL.list[i]; if (!x) return;
+    const nv = x.vf === lv ? 0 : lv;
+    try {
+        const r = await gasCall({ action: 'user_verify', id: x.id, level: nv });
+        if (r && r.ok) { x.vf = nv; ulDraw(); if (window.catToast) window.catToast(nv ? '✅ Позначку видано' : 'Позначку знято', 1800); } else alert('❌ Не збережено');
+    } catch (e) { alert('❌ Немає відповіді від сервера'); }
+}
+async function ulDel(i) {
+    const x = UL.list[i]; if (!x) return;
+    if (!confirm('Видалити профіль «' + (x.name || x.id) + '» зі списку? Людина повернеться в список, якщо знову відкриє додаток.')) return;
+    try {
+        const r = await gasCall({ action: 'user_delete', ids: [x.id] });
+        if (r && r.ok) { UL.list.splice(i, 1); UL.total = Math.max(0, UL.total - 1); ulDraw(); } else alert('❌ Не видалено');
+    } catch (e) { alert('❌ Немає відповіді від сервера'); }
+}
+async function ulBulk(d) {
+    try {
+        const p = await gasCall({ action: 'user_delete', stale: d, dry: 1 });
+        if (!p || !p.ok) { alert('❌ Не вдалося порахувати'); return; }
+        if (!p.removed) { alert('Немає кого видаляти: усі неактивні мають сповіщення або перевірку.'); return; }
+        if (!confirm('Видалити ' + p.removed + ' неактивних профілів (' + d + '+ днів, без сповіщень і без позначки)? Це незворотно.')) return;
+        const r = await gasCall({ action: 'user_delete', stale: d });
+        if (r && r.ok) { if (window.catToast) window.catToast('🧹 Видалено: ' + r.removed, 2400); ulLoad(); } else alert('❌ Не видалено');
+    } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
 window.pvList = [];
 function pvAgo(ts) { const m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60)); if (m < 1) return 'щойно'; if (m < 60) return m + ' хв тому'; if (m < 1440) return Math.floor(m / 60) + ' год тому'; return Math.floor(m / 1440) + ' дн тому'; }
@@ -2409,15 +2506,23 @@ function pvRender() {
     $g('pVolt').innerHTML = l.map((x, i) => {
         const nm = stEsc(x.name || 'без імені'), un = x.un ? '@' + stEsc(x.un) : 'без юзернейма';
         const rows = x.last.map(r => '<div class="pv-r' + ((r[0] < 150 || r[0] > 255) ? ' bad' : '') + '"><b>' + r[0] + ' В</b> · ' + stEsc(String(r[2]).replace(/\s*\(кол\.[^)]*\)/, '')) + ' · ' + pvAgo(r[1]) + (/видал/.test(r[3]) ? ' · <em>' + stEsc(r[3]) + '</em>' : '') + '</div>').join('') || '<div class="pv-r" style="color:#666">показників у журналі немає</div>';
-        const act = x.admin ? '' : (x.left > 0
+        const vfb = x.admin ? '' : '<button class="pv-b' + (x.vf === 1 ? ' ok' : '') + '" onclick="pvVf(' + i + ',1)">🔵 Надійний</button><button class="pv-b' + (x.vf === 2 ? ' ok' : '') + '" onclick="pvVf(' + i + ',2)">🟢 Надійний</button>';
+        const act = vfb + (x.admin ? '' : (x.left > 0
             ? '<div class="pv-muted">🔇 мут: ' + pvLeft(x.left) + '</div><button class="pv-b ok" onclick="pvMute(' + i + ',\'off\')">Зняти мут</button>'
-            : '<button class="pv-b" onclick="pvMute(' + i + ',\'day\')">🤐 24 год</button><button class="pv-b" onclick="pvMute(' + i + ',\'week\')">🔇 тиждень</button><button class="pv-b bad" onclick="pvMute(' + i + ',\'forever\')">⛔ назавжди</button>');
-        return '<div class="pv-card"><div class="pv-top"><b>' + nm + '</b><span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + rows + '<div class="pv-act">' + act + '</div></div>';
+            : '<button class="pv-b" onclick="pvMute(' + i + ',\'day\')">🤐 24 год</button><button class="pv-b" onclick="pvMute(' + i + ',\'week\')">🔇 тиждень</button><button class="pv-b bad" onclick="pvMute(' + i + ',\'forever\')">⛔ назавжди</button>'));
+        return '<div class="pv-card"><div class="pv-top"><b>' + nm + '</b>' + (x.vf ? '<span class="ul-vf">' + window.vfSvg(x.vf, 14) + '</span>' : '') + '<span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + rows + '<div class="pv-act">' + act + '</div></div>';
     }).join('');
 }
 async function pvLoad() {
     $g('pVolt').textContent = 'Завантажуємо…';
     try { const r = await gasCall({ action: 'volt_users' }); if (r && r.ok) { window.pvList = r.list || []; pvRender(); } else $g('pVolt').textContent = 'Не вдалося завантажити'; } catch (e) { $g('pVolt').textContent = 'Не вдалося завантажити'; }
+}
+async function pvVf(i, lv) {
+    const x = window.pvList[i]; if (!x) return;
+    try {
+        const r = await gasCall({ action: 'user_verify', id: x.id, level: x.vf === lv ? 0 : lv });
+        if (r && r.ok) pvLoad(); else alert('❌ Не збережено');
+    } catch (e) { alert('❌ Немає відповіді від сервера'); }
 }
 async function pvMute(i, kind) {
     const x = window.pvList[i]; if (!x) return;
@@ -2788,10 +2893,10 @@ function onAppReady() {
 <div id="voteCard" role="dialog">
     <div id="vcCm" aria-hidden="true"></div>
     <div class="vc-top">
-        <div>
+        <div class="vc-head">
             <div class="vc-tag">Швидке опитування</div>
-            <div class="vc-ctx" id="vcCtx"></div>
             <div class="vc-q" id="vcQ"></div>
+            <div class="vc-ctx" id="vcCtx"></div>
         </div>
         <button class="vc-x" id="vcX" type="button" aria-label="Закрити">&times;</button>
     </div>
@@ -2801,8 +2906,8 @@ function onAppReady() {
     </div>
     <div class="vc-err" id="vcErr"></div>
     <div id="vcRes" style="display:none;">
-        <div class="vc-row" id="vcRowOn"><div class="vc-lbl">💡 Світло є</div><div class="vc-track"><div class="vc-fill on" id="vcFillOn"></div></div><div class="vc-pct" id="vcPctOn">0%</div></div>
-        <div class="vc-row" id="vcRowOff"><div class="vc-lbl">🔌 Немає</div><div class="vc-track"><div class="vc-fill off" id="vcFillOff"></div></div><div class="vc-pct" id="vcPctOff">0%</div></div>
+        <div class="vc-row" id="vcRowOn"><div class="vc-lbl"><span class="e">💡</span>Світло є</div><div class="vc-track"><div class="vc-fill on" id="vcFillOn"></div></div><div class="vc-pct" id="vcPctOn">0%</div></div>
+        <div class="vc-row" id="vcRowOff"><div class="vc-lbl"><span class="e">🔌</span>Немає</div><div class="vc-track"><div class="vc-fill off" id="vcFillOff"></div></div><div class="vc-pct" id="vcPctOff">0%</div></div>
         <div class="vc-note" id="vcNote"></div>
         <div class="vc-total" id="vcTotal"></div>
         <div class="rx-bar" id="rxBar" style="padding:12px 0 0;gap:6px;"></div>
@@ -2989,14 +3094,14 @@ function onAppReady() {
         el.className = 'vc-btn ' + (o.v === 1 ? 'on' : 'off');
     }
 
-    var CM = { list: [], ts: [], shown: {}, on: false, i: 0, timer: null, live: 0 }, CM_LITE = !!window.IS_LITE, CM_RM = false;
+    var CM = { list: [], ts: [], re: [], shown: {}, on: false, i: 0, timer: null, live: 0 }, CM_LITE = !!window.IS_LITE, CM_RM = false;
     try { CM_RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
     function cmWait() { try { var t = +localStorage.getItem('vt_cm_t') || 0, w = Math.ceil((300000 - (Date.now() - t)) / 1000); return w > 0 ? w : 0; } catch (e) { return 0; } }
     function cmDone() { return cmWait() > 0; }
     function cmMarkDone() { try { localStorage.setItem('vt_cm_t', String(Date.now())); } catch (e) {} }
     function cmSet(cm) {
         if (!cm) return;
-        CM.on = !!cm.on; CM.list = (cm.list || []).slice(-12); CM.ts = (cm.ts || []).slice(-12);
+        CM.on = !!cm.on; CM.list = (cm.list || []).slice(-16); CM.ts = (cm.ts || []).slice(-16); CM.re = (cm.re || []).slice(-16);
         if (CM.i >= CM.list.length) CM.i = 0;
         if (!CM.on) cmStop();
     }
@@ -3031,23 +3136,135 @@ function onAppReady() {
         o.onclick = function (ev) { if (ev.target === o) o.remove(); };
         c.appendChild(q); c.appendChild(row); c.appendChild(x); o.appendChild(c); document.body.appendChild(o);
     }
-    function cmPop(text, ts) {
+    function cmAdminDel(ts, isV, mute, el) {
+        var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); CM.re.splice(k, 1); }
+        for (var q = CM.re.length - 1; q >= 0; q--) if (CM.re[q] === ts) { CM.list.splice(q, 1); CM.ts.splice(q, 1); CM.re.splice(q, 1); }
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+        gasCall({ action: isV ? 'volt_del' : 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || '' }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут: ' + MUTE_TXT[mute], 2600); }).catch(function () {});
+    }
+    function repsOf(ts) {
+        var a = [];
+        for (var q = 0; q < CM.list.length; q++) if (CM.re[q] === ts) a.push({ t: CM.list[q], ts: CM.ts[q] });
+        return a;
+    }
+    function rpCatch(b, text, ts, reps) {
+        if (VT.rpOpen) return;
+        VT.rpOpen = true; clearTimeout(VT.hideT);
+        b.style.visibility = 'hidden';
+        var o = document.createElement('div'); o.className = 'rp-ov';
+        var box = document.createElement('div'); box.className = 'rp-box';
+        var stage = 'pick', busy = false;
+        function thread() {
+            var t = document.createElement('div'); t.className = 'rp-thread';
+            var c = document.createElement('div'); c.className = 'rp-cap'; c.textContent = text; t.appendChild(c);
+            reps.forEach(function (x) { var d = document.createElement('div'); d.className = 'rp-rep'; d.textContent = x.t; t.appendChild(d); });
+            return t;
+        }
+        function close() {
+            if (!o.parentNode) return;
+            VT.rpOpen = false; o.classList.remove('in');
+            setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 220);
+            if (b.parentNode) b.style.visibility = '';
+            clearTimeout(VT.hideT); VT.hideT = setTimeout(hideCard, 8000);
+        }
+        function mk(cls, txt, fn) { var x = document.createElement('button'); x.type = 'button'; x.className = 'rp-b ' + cls; x.textContent = txt; x.onclick = function (ev) { ev.stopPropagation(); fn(); }; return x; }
+        function pick() {
+            stage = 'pick'; box.innerHTML = ''; box.appendChild(thread());
+            var acts = document.createElement('div'); acts.className = 'rp-acts';
+            var own = !!(VT.own && VT.own[text]);
+            var full = reps.length >= 2;
+            var rb = mk('main', full ? 'Відповідей уже досить' : (own ? 'Це ваш коментар' : '💬 Відповісти'), function () {
+                var w = cmWait(); if (w > 0) { if (window.catToast) window.catToast('Наступний коментар через ' + Math.ceil(w / 60) + ' хв', 2400); return; }
+                compose();
+            });
+            if (full || own) rb.disabled = true;
+            acts.appendChild(rb); acts.appendChild(mk('', 'Закрити', close));
+            box.appendChild(acts);
+            if (isAdmin) box.appendChild(mk('adm', '🗑️ Видалити', function () { cmChoose(text, function (mute) { cmAdminDel(ts, false, mute, b); close(); }); }));
+        }
+        function compose() {
+            stage = 'write'; box.innerHTML = ''; box.appendChild(thread());
+            var f = document.createElement('div'); f.className = 'rp-form';
+            var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.className = 'vc-cm-in'; inp.placeholder = 'Ваша відповідь, до 40 символів';
+            inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false');
+            var cnt = document.createElement('span'); cnt.className = 'vc-cm-cnt'; cnt.textContent = '40';
+            var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'vc-cm-send'; sb.textContent = '➤';
+            f.appendChild(inp); f.appendChild(cnt); f.appendChild(sb); box.appendChild(f);
+            var msg = document.createElement('div'); msg.className = 'vc-cm-msg'; box.appendChild(msg);
+            var cl = document.createElement('div'); cl.className = 'rp-cancel'; cl.textContent = 'Скасувати'; cl.onclick = function (ev) { ev.stopPropagation(); close(); }; box.appendChild(cl);
+            inp.oninput = function () { cnt.textContent = String(40 - Array.from(inp.value).length); };
+            function send() {
+                var txt = inp.value.replace(/\s+/g, ' ').trim(); if (!txt || busy) return;
+                var w = cmWait(); if (w > 0) { msg.textContent = 'Наступний коментар через ' + Math.ceil(w / 60) + ' хв'; return; }
+                busy = true; sb.textContent = '…'; msg.textContent = '';
+                gasCall({ action: 'comment', slot: VT.cmSlot, text: txt, re: ts }).then(function (r) {
+                    busy = false; sb.textContent = '➤';
+                    if (r && r.ok && r.active !== false && !r.stale) {
+                        cmMarkDone(); (VT.own = VT.own || {})[txt] = 1; cmSet(r.cm);
+                        for (var q = CM.list.length - 1; q >= 0; q--) if (CM.list[q] === txt) { CM.shown[CM.ts[q]] = Date.now(); break; }
+                        CM.shown[ts] = Date.now();
+                        close(); cmRun();
+                        var rr = repsOf(ts);
+                        setTimeout(function () { cmPop(text, ts, rr); }, 260);
+                        $v('vcCmRow').style.display = 'none';
+                        return;
+                    }
+                    var e = r && r.error;
+                    if (e === 'cool') { try { localStorage.setItem('vt_cm_t', String(Date.now() - (300 - ((r && r.wait) || 300)) * 1000)); } catch (x) {} }
+                    var map = { long: 'Максимум 40 символів', link: 'Без посилань і @', empty: 'Напиши щось', cool: 'Наступний коментар через ' + Math.max(1, Math.ceil(((r && r.wait) || 60) / 60)) + ' хв', off: 'Коментарі вимкнені', novote: 'Спочатку проголосуй', muted: mutedMsg(r), gone: 'Цей коментар уже зник', own: 'Свій коментар не можна коментувати 🙂', full: 'Під цим коментарем уже досить відповідей' };
+                    msg.textContent = map[e] || (r && r.stale ? 'Опитування вже змінилося' : 'Не вийшло, спробуй ще раз');
+                }).catch(function () { busy = false; sb.textContent = '➤'; msg.textContent = 'Не вийшло, спробуй ще раз'; });
+            }
+            sb.onclick = send;
+            inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+            setTimeout(function () { try { inp.focus(); } catch (e) {} }, 80);
+        }
+        o.onclick = function (ev) {
+            if (ev.target === o) { close(); return; }
+            if (stage === 'pick' && !(ev.target.closest && ev.target.closest('button'))) close();
+        };
+        pick(); o.appendChild(box); document.body.appendChild(o);
+        void o.offsetWidth; o.classList.add('in');
+    }
+    function cmHint() {
+        var h = $v('vcCm'); if (!h) return;
+        try { localStorage.setItem('rp_hint', '1'); } catch (e) {}
+        VT.hintDone = true;
+        var b = document.createElement('div'); b.className = 'vc-bub hint'; b.textContent = 'Щоб відповісти на коментар, зловіть його';
+        h.appendChild(b); CM.live++;
+        var w = h.clientWidth || 240, bw = b.offsetWidth || 200;
+        b.style.left = Math.round(Math.max(0, (w - bw) / 2)) + 'px';
+        setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); CM.live = Math.max(0, CM.live - 1); }, 4700);
+    }
+    function hintDue() {
+        if (VT.hintDone || !VT.voted || (VT.shownAt && Date.now() - VT.shownAt < 1500)) return false;
+        try { if (localStorage.getItem('rp_hint')) { VT.hintDone = true; return false; } } catch (e) {}
+        for (var q = 0; q < CM.list.length; q++) if (!CM.re[q] && CM.list[q].charAt(0) !== '⚡') return true;
+        return false;
+    }
+    function cmPop(text, ts, reps) {
         var h = $v('vcCm'), vcc = $v('voteCard'); if (!h || CM_RM || !vcc || vcc.className.indexOf('show') < 0) return;
-        var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (text.charAt(0) === '⚡') b.className += ' volt';
-        if (isAdmin && ts) {
+        var isV = text.charAt(0) === '⚡';
+        var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (isV) b.className += ' volt';
+        var rc = null;
+        if (!isV && reps && reps.length) {
+            rc = document.createElement('div'); rc.className = 'vc-reps';
+            reps.forEach(function (x, n) {
+                var d = document.createElement('div'); d.className = 'vc-rep'; d.textContent = x.t; d.style.setProperty('--d', (0.9 + n * 0.7) + 's');
+                if (isAdmin && x.ts) { d.style.pointerEvents = 'auto'; d.onclick = function (ev) { ev.stopPropagation(); cmChoose(x.t, function (mute) { cmAdminDel(x.ts, false, mute, d); }); }; }
+                rc.appendChild(d);
+            });
+            b.appendChild(rc);
+        }
+        if (ts && !isV && (isAdmin || VT.voted)) {
+            b.style.pointerEvents = 'auto'; b.className += ' catch';
+            b.onclick = function () { rpCatch(b, text, ts, reps || []); };
+        } else if (isAdmin && ts && isV) {
             b.style.pointerEvents = 'auto';
-            b.onclick = function () {
-                var isV = text.charAt(0) === '⚡';
-                function doDel(mute) {
-                    var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); }
-                    b.remove();
-                    gasCall({ action: isV ? 'volt_del' : 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || '' }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут: ' + MUTE_TXT[mute], 2600); }).catch(function () {});
-                }
-                cmChoose(text, doDel);
-            };
+            b.onclick = function () { cmChoose(text, function (mute) { cmAdminDel(ts, true, mute, b); }); };
         }
         h.appendChild(b); CM.live++;
-        var w = h.clientWidth || 240, bw = b.offsetWidth || 160;
+        var w = h.clientWidth || 240, bw = Math.max(b.offsetWidth || 160, rc ? rc.offsetWidth + 14 : 0);
         b.style.left = Math.round(Math.random() * Math.max(0, w - bw)) + 'px';
         setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); CM.live = Math.max(0, CM.live - 1); }, 4700);
     }
@@ -3056,11 +3273,12 @@ function onAppReady() {
         function tick() {
             var c = $v('voteCard');
             if (!c || c.className.indexOf('show') < 0 || (VT.shownAt && Date.now() - VT.shownAt < 800) || document.hidden || VT.loading || !CM.on || !CM.list.length) return;
-            if (CM.live >= (CM_LITE ? 2 : 4)) return;
+            if (CM.live >= (CM_LITE ? 2 : 4) || VT.rpOpen) return;
+            if (hintDue()) { cmHint(); return; }
             var now = Date.now(), n = CM.list.length, k = -1;
-            for (var j = 0; j < n; j++) { var q = (CM.i + j) % n; if (now - (CM.shown[CM.ts[q]] || 0) > 7000) { k = q; break; } }
+            for (var j = 0; j < n; j++) { var q = (CM.i + j) % n; if (CM.re[q]) continue; if (now - (CM.shown[CM.ts[q]] || 0) > 7000) { k = q; break; } }
             if (k < 0) return;
-            CM.shown[CM.ts[k]] = now; CM.i = k + 1; cmPop(CM.list[k], CM.ts[k]);
+            CM.shown[CM.ts[k]] = now; CM.i = k + 1; cmPop(CM.list[k], CM.ts[k], repsOf(CM.ts[k]));
         }
         setTimeout(tick, 300);
         CM.timer = setInterval(tick, CM_LITE ? 1500 : 900);
@@ -3071,7 +3289,7 @@ function onAppReady() {
     }
     function cmCount() { $v('vcCmCnt').textContent = String(40 - Array.from($v('vcCmIn').value).length); }
     function cmCollapse() {
-        $v('vcCmForm').style.display = 'none'; $v('vcCmOpen').style.display = 'inline-block';
+        $v('vcCmForm').style.display = 'none'; $v('vcCmOpen').style.display = 'inline-flex';
         $v('vcCmIn').value = ''; $v('vcCmMsg').textContent = '';
     }
     function cmSend() {
@@ -3128,9 +3346,9 @@ function onAppReady() {
         cmSet(st.cm);
         $v('vcCtx').style.display = 'block';
         $v('vcCtx').textContent = st.expect === 'off' ? 'За графіком зараз відключення' : 'За графіком зараз має бути світло';
-        $v('vcQ').textContent = 'Світло зараз є?'; $v('vcQ').className = 'vc-q';
-        setBtn($v('vcA'), { v: 1, t: '💡 Світло є' });
-        setBtn($v('vcB'), { v: 0, t: '🔌 Немає' });
+        $v('vcQ').textContent = 'Світло зараз є?'; $v('vcQ').className = 'vc-q'; VT.voted = false;
+        setBtn($v('vcA'), { v: 1, t: '💡 СВІТЛО Є' });
+        setBtn($v('vcB'), { v: 0, t: '🔌 НЕМАЄ' });
         $v('vcBtns').style.display = 'flex';
         $v('vcRes').style.display = 'none';
         $v('vcErr').textContent = '';
@@ -3149,8 +3367,8 @@ function onAppReady() {
         var pOn = total ? Math.round(s.yes * 100 / total) : 0, pOff = total ? 100 - pOn : 0;
         var note;
         if (total < 3) note = 'Поки що замало голосів. Дякуємо, що відповіли 🙌';
-        else if (s.yes > s.no) note = 'Більшість користувачів повідомили, що світло є 💡';
-        else if (s.no > s.yes) note = 'Більшість користувачів повідомили, що світла немає 🔌';
+        else if (s.yes > s.no) note = 'Більшість користувачів повідомили, що <b>світло є</b> 💡';
+        else if (s.no > s.yes) note = 'Більшість користувачів повідомили, що <b>світла немає</b> 🔌';
         else note = 'Думки розділилися 🤷';
 
         $v('vcCtx').style.display = 'none';
@@ -3160,18 +3378,22 @@ function onAppReady() {
         $v('vcErr').textContent = '';
         $v('vcPctOn').textContent = pOn + '%';
         $v('vcPctOff').textContent = pOff + '%';
-        $v('vcNote').textContent = note;
+        $v('vcNote').innerHTML = note;
         $v('vcTotal').textContent = 'Відповіли: ' + total;
-        $v('vcRowOn').className = 'vc-row' + (r.mine === 1 ? ' mine' : '');
-        $v('vcRowOff').className = 'vc-row' + (r.mine === 0 ? ' mine' : '');
-        $v('vcFillOn').style.width = '0';
-        $v('vcFillOff').style.width = '0';
+        $v('vcRowOn').className = 'vc-row' + (r.mine === 1 ? ' mine' : '') + (total >= 1 && pOn < pOff ? ' minor' : '');
+        $v('vcRowOff').className = 'vc-row' + (r.mine === 0 ? ' mine' : '') + (total >= 1 && pOff < pOn ? ' minor' : '');
+        $v('vcFillOn').style.width = '0'; $v('vcFillOn').className = 'vc-fill on';
+        $v('vcFillOff').style.width = '0'; $v('vcFillOff').className = 'vc-fill off';
         $v('vcRes').style.display = 'block';
-        setTimeout(function () { $v('vcFillOn').style.width = pOn + '%'; $v('vcFillOff').style.width = pOff + '%'; }, 60);
+        setTimeout(function () {
+            $v('vcFillOn').style.width = pOn + '%'; $v('vcFillOff').style.width = pOff + '%';
+            if (total >= 1 && pOn > pOff) $v('vcFillOn').className = 'vc-fill on win';
+            else if (total >= 1 && pOff > pOn) $v('vcFillOff').className = 'vc-fill off win';
+        }, 60);
         markDismissed(r.slot);
         cmSet(r.cm);
 
-        VT.cmSlot = r.slot;
+        VT.cmSlot = r.slot; VT.voted = r.mine != null;
         if (window.rxSync) setTimeout(window.rxSync, 50);
         cmCollapse();
         $v('vcCmRow').style.display = (CM.on && r.mine != null && r.slot) ? 'block' : 'none';
@@ -3183,6 +3405,13 @@ function onAppReady() {
         VT.hideT = setTimeout(hideCard, ms || RESULT_MS);
         present();
     }
+    function vcNeon(v) {
+        var b = v === 1 ? $v('vcA') : $v('vcB'); if (!b) return;
+        var old = b.querySelector('.vc-neon'); if (old) old.parentNode.removeChild(old);
+        var w = b.offsetWidth, h = b.offsetHeight; if (!w || !h) return;
+        var col = v === 1 ? '#fbbf24' : '#ff6a5e';
+        b.insertAdjacentHTML('beforeend', '<svg class="vc-neon" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true" style="color:' + col + '"><rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="14" ry="14" pathLength="100"/></svg>');
+    }
     function sendVote(v, tryN) {
         tryN = tryN || 0;
         if ((VT.busy && !tryN) || !VT.st) return;
@@ -3190,9 +3419,14 @@ function onAppReady() {
         var bw = $v('vcBtns'); bw.classList.add('vc-sending');
         [$v('vcA'), $v('vcB')].forEach(function (b) { b.classList.toggle('pick', +b.getAttribute('data-v') === v); });
         $v('vcQ').textContent = 'Записуємо ваш голос…';
+        var t0 = Date.now(); vcNeon(v);
         function undoUi() { bw.classList.remove('vc-sending'); $v('vcQ').textContent = 'Світло зараз є?'; }
         gasCall({ action: 'vote', slot: VT.st.slot, v: v }).then(function (r) {
             if (r && r.ok === false && r.error === 'busy' && tryN < 2) { setTimeout(function () { sendVote(v, tryN + 1); }, 1200); return; }
+            if (r && r.ok && r.active && !r.stale) {
+                setTimeout(function () { VT.busy = false; undoUi(); showResult(r, RESULT_MS); }, Math.max(0, 1000 - (Date.now() - t0)));
+                return;
+            }
             VT.busy = false; undoUi();
             if (!r || !r.ok || !r.active) { hideCard(); return; }
             if (r.stale) { hideCard(); if (VT.restarts++ < 2) setTimeout(window.voteInit, 600); return; }
@@ -3228,7 +3462,7 @@ function onAppReady() {
             if (done) return; done = true; clearTimeout(tm); VT.peek = false; VT.active = !!(r && r.ok && r.active);
             if (!r || !r.ok) { done = false; fail(); return; }
             if (!r.active) { VT.loading = false; hideCard(); if (window.catToast) window.catToast('📊 Опитування зараз немає', 2500); return; }
-            if (r.mine != null) { showResult(r, ms, 'Чи є зараз світло? Ось що кажуть люди:'); return; }
+            if (r.mine != null) { showResult(r, ms, 'Чи є зараз світло? Ось що кажуть інші:'); return; }
             VT.st = r; showCard();
         }).catch(function () { clearTimeout(tm); done = false; fail(); });
     };
@@ -3350,6 +3584,19 @@ function onAppReady() {
     var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
     var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9V5l8 7-8 7v-4.1c-5.3 0-8.6 1.6-11 5.1 1-5.4 4.4-10.2 11-11z"/></svg>';
+    window.vfSvg = function (lv, sz) {
+        var c = lv === 2 ? '#34c759' : '#2f9bff'; sz = sz || 15;
+        return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true" style="display:block"><g fill="' + c + '"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5"/><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" transform="rotate(45 12 12)"/></g><path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    };
+    function vfTip(el) {
+        var old = document.getElementById('vfTip'); if (old) old.parentNode.removeChild(old);
+        var r = el.getBoundingClientRect(), t = document.createElement('div'); t.id = 'vfTip'; t.className = 'vf-tip'; t.textContent = 'Надійний';
+        document.body.appendChild(t);
+        var x = Math.min(Math.max(r.left + r.width / 2, 44), window.innerWidth - 44);
+        t.style.left = x + 'px'; t.style.top = (r.top - 8) + 'px';
+        void t.offsetWidth; t.style.opacity = '1';
+        setTimeout(function () { t.style.opacity = '0'; setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 200); }, 2000);
+    }
     function vbShared(ts) { try { return localStorage.getItem('vsh_' + ts) === '1'; } catch (e) { return false; } }
     function tgShare(text) {
         var url = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/valkyelectrifybot/electric') + '&text=' + encodeURIComponent(text);
@@ -3457,7 +3704,7 @@ function onAppReady() {
         VB.v = v;
         var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
         var shn = Math.max(+v.sh || 0, vbShared(v.ts) ? 1 : 0);
-        VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
+        VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">' + (+v.vf ? '<span class="vb-vf" role="img" aria-label="Надійний">' + window.vfSvg(+v.vf, 15) + '</span>' : '') + '<span>Напруга: ' + (+v.v) + ' В</span></span><span class="vb-l2">' + vbEsc(v.a) + ' · ' + voltAgo(v.ts) + '</span></span>'
             + '<span class="vb-act"><button type="button" class="vb-share" aria-label="Поділитися показником">' + SHARE + '<i>' + (shn > 0 ? shn : '') + '</i></button>'
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button></span>';
         VB.el.classList.toggle('single', n < 2);
@@ -3500,6 +3747,7 @@ function onAppReady() {
     }
     function vbClick(e) {
         var t = e.target;
+        if (t && t.closest && t.closest('.vb-vf')) { e.stopPropagation(); vfTip(t.closest('.vb-vf')); return; }
         if (t && t.closest && t.closest('.vb-like')) { e.stopPropagation(); vbLike(); return; }
         if (t && t.closest && t.closest('.vb-share')) { e.stopPropagation(); vbShare(); return; }
         if (isAdmin && VB.v) { vbAdminDel(); return; }
@@ -4678,6 +4926,7 @@ var CAT_CONFIG = {
         </div>
         <button class="vm-alt" type="button" onclick="wxPick('clear')">🧹 Прибрати погоду</button>
         <button class="vm-alt" type="button" id="wxAutoBtn" onclick="wxAutoToggle()">❄️ Авто-сніг взимку: …</button>
+        <button class="vm-alt" type="button" id="wxIcBtn" onclick="wxIcToggle()">⚡ Іконки: …</button>
         <div class="vm-close" onclick="closeWx()">Закрити</div>
     </div>
 </div>
@@ -4850,7 +5099,17 @@ var CAT_CONFIG = {
     }, 700);
   };
 
-  window.openWx = function () { $w('wxModal').style.display = 'flex'; wxAutoDraw(); };
+  window.openWx = function () { $w('wxModal').style.display = 'flex'; wxAutoDraw(); wxIcDraw(); };
+  function wxIcDraw() { var b = $w('wxIcBtn'); if (b) b.textContent = '⚡ Іконки: ' + (window.ICONS_OLD ? 'старі (натисни — нові)' : 'нові (натисни — старі)'); }
+  window.wxIcToggle = function () {
+    if (busy || typeof gasCall !== 'function') return;
+    busy = true; var want = !window.ICONS_OLD;
+    gasCall({ action: 'set_icons', old: want ? 1 : 0 }).then(function (r) {
+      busy = false;
+      if (r && r.ok) { window.ICONS_OLD = want; wxIcDraw(); if (window.catToast) window.catToast('⚡ Іконки змінено, перезавантажую…', 1800); setTimeout(function () { location.reload(); }, 900); }
+      else if (window.catToast) window.catToast('❌ Не вийшло', 2400);
+    }).catch(function () { busy = false; if (window.catToast) window.catToast('❌ Немає відповіді від сервера', 3000); });
+  };
   function wxAutoDraw() { var b = $w('wxAutoBtn'); if (b) b.textContent = '❄️ Авто-сніг взимку: ' + (AUTO_SNOW ? 'увімкнено' : 'вимкнено'); }
   window.wxAutoToggle = function () {
     if (busy || typeof gasCall !== 'function') return;
@@ -5119,6 +5378,90 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 .pv-b.bad { color: #f87171; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.08); }
 .pv-b.ok { color: #4ade80; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.08); }
 .pv-muted { font-size: 12px; color: #f0867d; font-weight: 700; margin-right: 4px; }
+</style>
+
+<style>
+#voteCard { padding: 22px 18px 28px; max-width: 440px; border-radius: 22px; }
+.vc-top { display: block; position: relative; text-align: center; }
+.vc-head { padding: 0 22px; }
+.vc-tag { font-size: 13px; letter-spacing: 1.5px; margin-bottom: 14px; }
+.vc-q { font-size: 19px; line-height: 1.3; }
+.vc-ctx { font-size: 14px; font-weight: 400; color: #a1a1aa; margin: 12px 0 0; line-height: 1.4; }
+.vc-x { position: absolute; top: -10px; right: -8px; margin: 0; padding: 6px 10px; }
+.vc-btns { margin-top: 24px; }
+.vc-btn { position: relative; overflow: visible; min-height: 54px; font-size: 14px; letter-spacing: .6px; text-transform: uppercase; }
+.vc-btn + .vc-btn { margin-left: 12px; }
+.vc-neon { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 3px currentColor) drop-shadow(0 0 9px currentColor); }
+.vc-neon rect { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 26 74; animation: vcRun 1s linear both; }
+@keyframes vcRun { 0% { stroke-dashoffset: 26; opacity: 1; } 85% { opacity: 1; } 100% { stroke-dashoffset: -74; opacity: 0; } }
+.vc-q.vc-q-res { font-size: 14px; font-weight: 400; color: #a1a1aa; line-height: 1.4; margin-top: -2px; }
+#vcRowOn { margin-top: 26px; }
+.vc-row { margin-top: 18px; }
+.vc-lbl { width: 128px; display: flex; align-items: center; gap: 8px; letter-spacing: .5px; }
+.vc-lbl .e { font-size: 16px; line-height: 1; }
+.vc-track { height: 9px; overflow: visible; position: relative; margin-right: 14px; }
+.vc-pct { width: auto; min-width: 42px; }
+.vc-fill { position: relative; }
+.vc-row.minor .vc-fill { background: #6b6b73; }
+.vc-row.minor .vc-lbl { color: #85858e; }
+.vc-row.minor .vc-lbl .e { opacity: .4; filter: grayscale(.7); }
+.vc-row.minor .vc-pct { color: #9a9aa3; }
+.vc-fill.win.on { animation: vcNeonY 1.7s ease-out .05s 1 both; }
+.vc-fill.win.off { animation: vcNeonR 1.7s ease-out .05s 1 both; }
+@keyframes vcNeonY { 0% { box-shadow: 0 0 0 rgba(251,191,36,0); } 35% { box-shadow: 0 0 12px 2px rgba(251,191,36,.95), 0 0 26px rgba(251,191,36,.55); } 100% { box-shadow: 0 0 6px rgba(251,191,36,.35); } }
+@keyframes vcNeonR { 0% { box-shadow: 0 0 0 rgba(217,70,59,0); } 35% { box-shadow: 0 0 12px 2px rgba(255,92,80,.95), 0 0 26px rgba(217,70,59,.55); } 100% { box-shadow: 0 0 6px rgba(217,70,59,.35); } }
+.vc-fill.win::after { content: ''; position: absolute; right: 0; top: -2px; bottom: -2px; width: 16px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.95)); opacity: 0; animation: vcSpark 1.5s ease-out .05s 1 both; }
+@keyframes vcSpark { 0% { opacity: 0; } 40% { opacity: .9; } 100% { opacity: 0; } }
+.vc-fill { -webkit-transition: width .9s ease; transition: width .9s ease; }
+.vc-note { margin-top: 20px; font-size: 13.5px; }
+.vc-note b { color: #fff; font-weight: 800; white-space: nowrap; }
+.vc-total { margin-top: 6px; }
+.vc-cm-open, .vc-volt-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.2; }
+.vc-ico { vertical-align: baseline; margin: 0; flex: none; display: block; }
+.vc-bub { -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+.vc-bub.catch { cursor: pointer; }
+.vc-bub.hint { white-space: normal; width: max-content; max-width: 90%; text-align: center; border-color: rgba(251,191,36,.6); color: #fde68a; }
+.vc-reps { position: absolute; left: 16px; top: 100%; display: flex; flex-direction: column; align-items: flex-start; }
+.vc-rep { position: relative; margin-top: 8px; padding: 5px 11px; border-radius: 13px 13px 13px 4px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); font-size: 12px; font-weight: 600; line-height: 1.25; white-space: nowrap; opacity: 0; transform: scale(.55); transform-origin: 0 0; animation: vcRepIn .45s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay: var(--d, .9s); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.vc-rep::before { content: ''; position: absolute; left: 10px; top: -9px; width: 1.5px; height: 8px; background: rgba(255,255,255,.5); transform: scaleY(0); transform-origin: top; animation: vcRepLine .3s ease-out forwards; animation-delay: calc(var(--d, .9s) - .28s); }
+@keyframes vcRepIn { to { opacity: 1; transform: scale(1); } }
+@keyframes vcRepLine { to { transform: scaleY(1); } }
+.rp-ov { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10050; background: rgba(0,0,0,.74); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); display: flex; align-items: flex-start; justify-content: center; padding: 20vh 20px 20px; box-sizing: border-box; opacity: 0; -webkit-transition: opacity .2s; transition: opacity .2s; }
+.rp-ov.in { opacity: 1; }
+.rp-box { width: 100%; max-width: 360px; text-align: center; }
+.rp-thread { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
+.rp-cap { box-sizing: border-box; max-width: 100%; padding: 12px 20px; border-radius: 22px 22px 22px 6px; background: rgba(255,255,255,.17); border: 1px solid rgba(255,255,255,.65); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.3; text-align: left; word-break: break-word; box-shadow: 0 0 0 3px rgba(251,191,36,.16), 0 0 28px rgba(251,191,36,.35); }
+.rp-rep { position: relative; margin: 9px 0 0 18px; padding: 6px 13px; border-radius: 14px 14px 14px 4px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25); color: #ddd; font-size: 13px; font-weight: 600; text-align: left; word-break: break-word; }
+.rp-rep::before { content: ''; position: absolute; left: 12px; top: -10px; width: 1.5px; height: 9px; background: rgba(255,255,255,.5); }
+.rp-acts { display: flex; gap: 10px; margin-top: 24px; }
+.rp-b { flex: 1 1 0; min-height: 48px; padding: 10px 8px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font-size: 14px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rp-b.main { color: var(--c-yellow); border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.1); }
+.rp-b:disabled { opacity: .45; }
+.rp-b.adm { width: 100%; margin-top: 10px; color: #f0867d; border-color: rgba(217,70,59,.45); background: rgba(217,70,59,.08); }
+.rp-form { display: flex; align-items: center; margin-top: 22px; }
+.rp-cancel { margin-top: 18px; color: #8b8b93; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px; }
+.vf-tip { position: fixed; z-index: 10070; padding: 6px 12px; border-radius: 10px; background: #1c1c1e; border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; -webkit-transform: translate(-50%, -100%); transform: translate(-50%, -100%); opacity: 0; -webkit-transition: opacity .15s; transition: opacity .15s; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+#voltBub .vb-l1 { display: flex; align-items: center; gap: 5px; }
+.vb-vf { display: inline-flex; flex: none; padding: 4px; margin: -4px -1px -4px -4px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.ul-q { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 16px; font-family: inherit; outline: none; }
+.ul-q:focus { border-color: rgba(251,191,36,.55); }
+.ul-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.ul-chip { background: rgba(255,255,255,.06); color: #bbb; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ul-chip.on { color: var(--c-yellow); border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.1); }
+.ul-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.ul-main { flex: 1 1 auto; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ul-n { display: flex; align-items: center; gap: 5px; }
+.ul-n b { font-size: 14px; color: #fff; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-vf { display: inline-flex; flex: none; vertical-align: middle; }
+.ul-u { font-size: 12px; color: #6cb2ff; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ul-m { font-size: 11px; color: #777; font-weight: 400; margin-top: 1px; }
+.ul-act { display: flex; flex: none; gap: 5px; }
+.ul-b { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #ddd; font-size: 14px; font-family: inherit; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent; }
+.ul-b.on { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.14); }
+.ul-b.del { border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.08); }
+.ul-bulk { display: block; width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid rgba(239,68,68,.45); background: rgba(239,68,68,.08); color: #f87171; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; }
+@media (max-width: 340px) { .vc-lbl { width: 112px; font-size: 13px; } .vc-btn { font-size: 13px; } .vc-q { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .vc-neon, .vc-fill.win::after { display: none; } .vc-fill.win { animation: none !important; } }
 </style>
 </body>
 </html>
