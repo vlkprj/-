@@ -3214,6 +3214,7 @@ function onAppReady() {
                         cmMarkDone(); (VT.own = VT.own || {})[txt] = 1; cmSet(r.cm);
                         for (var q = CM.list.length - 1; q >= 0; q--) if (CM.list[q] === txt) { CM.shown[CM.ts[q]] = Date.now(); break; }
                         CM.shown[ts] = Date.now();
+                        if (isAdmin) { var okRe = false; for (var z = 0; z < CM.list.length; z++) if (CM.list[z] === txt && CM.re[z] === ts) okRe = true; if (!okRe && window.catToast) window.catToast('⚠️ Сервер не повернув звʼязок відповіді: перевір, що GAS задеплоєно новою версією', 6000); }
                         close(); cmRun();
                         var rr = repsOf(ts);
                         setTimeout(function () { cmPop(text, ts, rr); }, 260);
