@@ -3493,7 +3493,7 @@ function onAppReady() {
     $v('vcA').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcB').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcX').onclick = function () { if (VT.st) markDismissed(VT.st.slot); hideCard(); };
-    (function () { var inp = $v('vcCmIn'), pw = mkPlWrap(inp), par = inp.parentNode; par.insertBefore(pw.el, par.firstChild); VT.plSync = pw.sync; })();
+    (function () { var inp = $v('vcCmIn'), par = inp.parentNode, nx = inp.nextSibling, pw = mkPlWrap(inp); par.insertBefore(pw.el, nx); VT.plSync = pw.sync; })();
     $v('vcCmOpen').onclick = function () {
         if (VT.plSync) VT.plSync();
         var w = cmWait(); if (w > 0) { $v('vcCmMsg').textContent = 'Наступний коментар через ' + Math.ceil(w / 60) + ' хв'; return; }
