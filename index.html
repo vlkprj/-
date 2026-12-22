@@ -478,7 +478,8 @@
         { id: 5353652200, label: 'Віта' },
         { id: 829103550, label: 'Віталій' },
         { id: 6426054056, label: 'Людмила' },
-        { username: 'ceyayce', label: 'Yaroslav', via: true }
+        { username: 'ceyayce', label: 'Yaroslav', via: true },
+        { id: 5122094342, label: '@windyxa', via: true, free: true }
     ];
     const INSIDER_LABELS = INSIDERS.map(x => x.label);
     const SOURCE_LABELS = INSIDER_LABELS.concat(['Олександр', 'Харківобленерго']);
@@ -494,8 +495,11 @@
             const nm = String(_tgUser.first_name || insiderMe.label);
             const SEEN = 'ins_seen_v1';
             let busy = false, revoked = false, ready = false, autoOpened = false, hintDone = false;
-            $i('insHi').innerHTML = 'Вітаємо <b></b>. У вас спеціальний доступ до адмінки. Якщо маєте якусь інформацію про відключення, вона зʼявиться у додатку з вашим підписом. Просто напишіть в поле нижче:';
-            $i('insHi').querySelector('b').textContent = nm;
+            $i('insHi').innerHTML = '<b>Вітаємо, <span></span>!</b><br>Адміни надали вам спеціальний доступ до додатку. Тепер ви за бажанням можете повідомляти інформацію про відключення, якщо її ще немає у додатку. Ваші повідомлення зʼявлятимуться окремим повідомленням з підписом.';
+            $i('insHi').querySelector('span').textContent = nm;
+            let welcomeT = null;
+            function welcomeShow() { const h = $i('insHi'); h.classList.add('show'); clearTimeout(welcomeT); welcomeT = setTimeout(function () { h.classList.remove('show'); }, 11000); }
+            function welcomeHide() { clearTimeout(welcomeT); $i('insHi').classList.remove('show'); }
             function seen() { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
             function markSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) {} }
 
@@ -508,25 +512,28 @@
 
             function hideHint() { hint.style.opacity = '0'; fab.classList.remove('glow'); }
             window.insOpen = function () {
+                const first = !seen();
                 hideHint(); markSeen();
-                $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insMsg').textContent = '';
+                $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insMsg').textContent = '';
                 $i('insModal').style.display = 'flex';
+                if (first) welcomeShow();
             };
-            window.insClose = function () { $i('insModal').style.display = 'none'; };
-            window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insHi').style.display = 'block'; $i('insText').focus(); };
+            window.insClose = function () { welcomeHide(); $i('insModal').style.display = 'none'; };
+            window.insAgain = function () { $i('insThanks').style.display = 'none'; $i('insFormBox').style.display = 'block'; $i('insText').focus(); };
             fab.onclick = function () { hintDone = true; window.insOpen(); };
             let viaMode = '';
             const viaVal = () => insiderMe.via ? (viaMode === '__custom' ? $i('insViaIn').value.replace(/\s+/g, ' ').trim() : viaMode) : '';
             function viaRefresh() {
                 document.querySelectorAll('#insViaBox .ins-chip').forEach(c => c.classList.toggle('on', c.dataset.v === viaMode));
                 $i('insViaIn').style.display = viaMode === '__custom' ? 'block' : 'none';
-                $i('insViaBtn').classList.toggle('on', !!viaVal() || viaMode === '__custom');
+                $i('insViaBtn').classList.toggle('on', !!viaVal() || (viaMode === '__custom' && !insiderMe.free));
             }
             if (insiderMe.via) {
                 $i('insViaBtn').style.display = 'flex';
                 window.insViaToggle = function () { const b = $i('insViaBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
                 document.querySelectorAll('#insViaBox .ins-chip').forEach(c => { c.onclick = function () { viaMode = (viaMode === c.dataset.v) ? '' : c.dataset.v; viaRefresh(); if (viaMode === '__custom') $i('insViaIn').focus(); }; });
                 $i('insViaIn').oninput = viaRefresh;
+                if (insiderMe.free) { viaMode = '__custom'; document.querySelectorAll('#insViaBox .ins-chip').forEach(c => { c.style.display = 'none'; }); viaRefresh(); }
             }
             window.insApply = function (off) {
                 revoked = (off || []).indexOf(insiderMe.label) >= 0;
@@ -562,8 +569,8 @@
                     const r = await gasCall({ action: 'insider_post', text: txt, via: viaVal() });
                     if (r && r.ok) {
                         $i('insText').value = '';
-                        viaMode = ''; $i('insViaIn').value = ''; $i('insViaBox').style.display = 'none'; viaRefresh();
-                        $i('insFormBox').style.display = 'none'; $i('insHi').style.display = 'none';
+                        viaMode = insiderMe.free ? '__custom' : ''; $i('insViaIn').value = ''; $i('insViaBox').style.display = 'none'; viaRefresh();
+                        $i('insFormBox').style.display = 'none';
                         $i('insThanksT').textContent = nm + ', дякуємо вам ❤️ Інформація уже в додатку';
                         $i('insThanks').style.display = 'block';
                         fetchData('admin');
@@ -2983,26 +2990,24 @@ function onAppReady() {
 #ins-hint { position: fixed; right: 92px; max-width: min(230px, calc(100vw - 120px)); box-sizing: border-box; padding: 9px 14px; border-radius: 16px; background: rgba(20,20,20,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(250,204,21,.35); color: #fef9c3; font-size: 13px; font-weight: 700; line-height: 1.35; z-index: 9996; opacity: 0; pointer-events: none; transition: opacity .5s ease, bottom .3s; }
 </style>
 <div id="insModal">
+    <div class="ins-hi" id="insHi"></div>
     <div class="ins-card">
-        <div class="ins-x" onclick="insClose()" aria-label="Закрити">&times;</div>
-        <div class="ins-hi" id="insHi"></div>
         <div id="insFormBox">
-            <div class="ins-mini">
-                <div class="ins-mini-t">❇️ Додати інформацію</div>
-                <div class="ins-ta-wrap">
-                    <textarea id="insText" class="ins-ta" rows="4" maxlength="300" placeholder="Напишіть тут…"></textarea>
-                    <button id="insViaBtn" type="button" class="ins-via-btn" onclick="insViaToggle()" style="display: none;" aria-label="Вказати джерело">🔗</button>
-                </div>
-                <div id="insViaBox" style="display: none; margin: -2px 0 10px;">
-                    <div style="font-size: 12px; color: #a1a1aa; margin-bottom: 6px;">Джерело (необовʼязково):</div>
-                    <span class="ins-chip" data-v="Олександр">Олександр</span><span class="ins-chip" data-v="KS">KS</span><span class="ins-chip" data-v="__custom">✏️ Інше</span>
-                    <input id="insViaIn" class="ins-via-in" type="text" maxlength="24" placeholder="Вкажіть джерело" style="display: none;">
-                </div>
-                <button id="insSend" class="gbtn" type="button" onclick="insSend()">Надіслати</button>
-                <div id="insMsg"></div>
+            <div class="ins-title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5h9.5A2 2 0 0 1 19.5 5.5V16"/><rect x="3.5" y="7" width="13" height="13.5" rx="2.2"/><path d="M10 10.8v6M7 13.8h6"/></svg><span>Додати інформацію</span></div>
+            <div class="ins-ta-wrap">
+                <textarea id="insText" class="ins-ta" rows="5" maxlength="300" placeholder="Напишіть тут…"></textarea>
+                <button id="insViaBtn" type="button" class="ins-via-btn" onclick="insViaToggle()" style="display: none;" aria-label="Вказати джерело">🔗</button>
             </div>
+            <div id="insViaBox" style="display: none; margin: -2px 0 12px;">
+                <div style="font-size: 12px; color: #a1a1aa; margin-bottom: 6px;">Джерело (необовʼязково):</div>
+                <span class="ins-chip" data-v="Олександр">Олександр</span><span class="ins-chip" data-v="KS">KS</span><span class="ins-chip" data-v="__custom">✏️ Інше</span>
+                <input id="insViaIn" class="ins-via-in" type="text" maxlength="24" placeholder="Вкажіть джерело" style="display: none;">
+            </div>
+            <button id="insSend" class="gbtn" type="button" onclick="insSend()">Надіслати</button>
+            <div id="insMsg"></div>
         </div>
         <div id="insThanks" style="display: none;"><div id="insThanksT"></div><span class="ins-again" onclick="insAgain()">Додати ще</span></div>
+        <div class="ins-close" onclick="insClose()">Закрити</div>
     </div>
 </div>
 
@@ -3160,7 +3165,7 @@ function onAppReady() {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'vc-cm-pl'; b.setAttribute('aria-label', 'Населений пункт');
         var cap = document.createElement('div'); cap.className = 'vc-cm-plcap';
         w.appendChild(inp); w.appendChild(b); w.appendChild(cap);
-        function sync() { var p = plv(); b.classList.toggle('on', !!p); b.textContent = p ? '📍' : '+'; cap.style.display = p ? 'block' : 'none'; cap.textContent = p ? 'Підпис: ' + p : ''; }
+        function sync() { var p = plv(); b.classList.toggle('on', !!p); b.innerHTML = p ? '📍' : '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; cap.style.display = p ? 'block' : 'none'; cap.textContent = p ? 'Підпис: ' + p : ''; }
         b.onclick = function (ev) {
             ev.stopPropagation(); if (!window.vlgOpen) return;
             clearTimeout(VT.hideT); VT.plOpen = true;
@@ -5542,6 +5547,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 .vc-bub { background: rgba(255,255,255,.17); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
 .vc-rep { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .am-tools button[data-a="undo"] { font-size: 16px; }
+.vc-cm-open, .vc-volt-open, .vc-cm-open::after, .vc-volt-open::after { animation-iteration-count: 1 !important; }
 #vlgModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10080; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
 .vlg-card { background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 380px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .vlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px; font-size: 17px; font-weight: 900; color: #fff; }
@@ -5555,14 +5561,28 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 .vlg-it.cur { color: var(--c-yellow); }
 .vlg-it.other { color: #a1a1aa; }
 .vlg-card.stub .vlg-it { opacity: .42; }
+.vlg-close { padding: 8px 0 18px; text-align: center; color: #666; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; }
+.vlg-stub { font-size: 16px; padding: 18px 12px; margin-bottom: 6px; }
 .vlg-hint { margin: 0 18px 8px; font-size: 12px; color: #f0867d; min-height: 0; }
+
+.ins-card { padding: 26px 22px 18px; max-width: 420px; }
+.ins-card .ins-mini { margin: 0; }
+.ins-title { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 900; color: #fde047; margin-bottom: 18px; line-height: 1.2; }
+.ins-title svg { flex: none; display: block; }
+.ins-title span { display: block; }
+.ins-ta { min-height: 132px; }
+#insModal .ins-hi { position: absolute; top: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 14px 16px; border-radius: 16px; background: rgba(24,24,24,.96); border: 1px solid rgba(250,204,21,.35); color: #d4d4d8; font-size: 13.5px; line-height: 1.5; box-shadow: 0 10px 30px rgba(0,0,0,.55); opacity: 0; -webkit-transform: translateY(-14px); transform: translateY(-14px); pointer-events: none; -webkit-transition: opacity .35s, -webkit-transform .35s; transition: opacity .35s, transform .35s; z-index: 2; }
+#insModal .ins-hi.show { opacity: 1; -webkit-transform: none; transform: none; }
+#insModal .ins-hi b { color: #fff; font-size: 14.5px; }
+.ins-close { margin-top: 18px; text-align: center; color: #666; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; padding: 6px; }
 </style>
 <div id="vlgModal"><div class="vlg-card" id="vlgCard">
   <div class="vlg-head"><span>Населений пункт</span><span class="vlg-x" id="vlgX">&times;</span></div>
-  <div class="vlg-stub" id="vlgStub" style="display:none;">🚧 У розробці. Вибір населеного пункту поки недоступний</div>
-  <input class="ul-q vlg-q" id="vlgQ" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Пошук за літерами" aria-label="Пошук">
+  <div class="vlg-stub" id="vlgStub" style="display:none;">🚧 У розробці…</div>
+  <input class="ul-q vlg-q" id="vlgQ" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Почніть вводити…" aria-label="Пошук">
   <div class="vlg-hint" id="vlgHint"></div>
   <div class="vlg-list" id="vlgList"></div>
+  <div class="vlg-close" id="vlgClose" style="display:none;">Закрити</div>
 </div></div>
 <script>
 (function () {
@@ -5607,12 +5627,14 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
     o = o || {}; stub = !!o.stub; cb = o.done || null; onc = o.closed || null; custom = false;
     $('vlgCard').className = 'vlg-card' + (stub ? ' stub' : '');
     $('vlgStub').style.display = stub ? 'block' : 'none';
-    $('vlgQ').value = ''; $('vlgQ').placeholder = 'Пошук за літерами';
+    $('vlgQ').style.display = stub ? 'none' : ''; $('vlgList').style.display = stub ? 'none' : ''; $('vlgHint').style.display = stub ? 'none' : ''; $('vlgClose').style.display = stub ? 'block' : 'none';
+    if (stub) { $('vlgModal').style.display = 'flex'; return; }
+    $('vlgQ').value = ''; $('vlgQ').placeholder = 'Почніть вводити…';
     draw();
     $('vlgModal').style.display = 'flex';
   };
   $('vlgQ').addEventListener('input', draw);
-  $('vlgX').onclick = close;
+  $('vlgX').onclick = close; $('vlgClose').onclick = close;
   $('vlgModal').addEventListener('click', function (e) { if (e.target === $('vlgModal')) close(); });
 })();
 </script>
