@@ -3161,7 +3161,11 @@ function onAppReady() {
         var cap = document.createElement('div'); cap.className = 'vc-cm-plcap';
         w.appendChild(inp); w.appendChild(b); w.appendChild(cap);
         function sync() { var p = plv(); b.classList.toggle('on', !!p); b.textContent = p ? '📍' : '+'; cap.style.display = p ? 'block' : 'none'; cap.textContent = p ? 'Підпис: ' + p : ''; }
-        b.onclick = function (ev) { ev.stopPropagation(); if (window.vlgOpen) window.vlgOpen({ done: sync }); };
+        b.onclick = function (ev) {
+            ev.stopPropagation(); if (!window.vlgOpen) return;
+            clearTimeout(VT.hideT); VT.plOpen = true;
+            window.vlgOpen({ done: sync, closed: function () { VT.plOpen = false; clearTimeout(VT.hideT); VT.hideT = setTimeout(hideCard, 20000); try { inp.focus(); } catch (e) {} } });
+        };
         sync();
         return { el: w, sync: sync };
     }
@@ -3505,7 +3509,7 @@ function onAppReady() {
     $v('vcCmIn').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); cmSend(); } };
     $v('vcCmIn').onblur = function () {
         setTimeout(function () {
-            if (VT.cmBusy || $v('vcCmIn').value.trim()) return;
+            if (VT.cmBusy || VT.plOpen || $v('vcCmIn').value.trim()) return;
             cmCollapse(); clearTimeout(VT.hideT); VT.hideT = setTimeout(hideCard, 4000);
         }, 200);
     };
@@ -5565,10 +5569,10 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
   var $ = function (i) { return document.getElementById(i); };
   window.VILLAGES = ['Валки'].concat(["Баранове", "Благодатне", "Бугаївка", "Бурякове", "Бурівка", "Буцьківка", "Велика Губщина", "Велика Кадигробівка", "Високопілля", "Вишневе", "Водопій", "Водяна Балка", "Війтенки", "Вільхівське", "Газове", "Гвоздьове", "Гонтів Яр", "Гребінники", "Гринців Ріг", "Гузівка", "Данильчин Кут", "Добропілля", "Довжик", "Дорофіївка", "Журавлі", "Завгороднє", "Зайцівка", "Заміське", "Золочівське", "Кантакузівка", "Катричівка", "Кобзарівка", "Ков’яги", "Коверівка", "Козаченківка", "Колодківка", "Конвалії", "Корнієнкове", "Корсунове", "Корсунівка", "Косенкове", "Костів", "Круглик", "Крута Балка", "Кузьмівка", "Лисконоги", "Литвинівка", "Майдан", "Мала Кадигробівка", "Манили", "Мельникове", "Минківка", "Михайлівка", "Мозолівка", "Мізяки", "Мірошники", "Нестеренки", "Новий Мерчик", "Новоселівка", "Огульці", "Олександрівка", "Очеретове", "Пасічне", "Перекіп", "Перепелицівка", "Петренкове", "Привокзальне", "Піски", "Рогівка", "Розсохівка", "Рудий Байрак", "Рідкодуб", "Різдвяне", "Свинарі", "Семківка", "Серпневе", "Сидоренкове", "Симиренківське", "Скельки", "Сніжків", "Соснівка", "Старий Мерчик", "Старі Валки", "Суха Балка", "Тетющине", "Трохимівка", "Тугаївка", "Тупицівка", "Халимонівка", "Хворостове", "Черемушна", "Шарівка", "Шевченкове", "Шелудькове", "Шийки", "Шлях", "Щербинівка", "Яблунівка", "Ясеневе", "Яхременки"]);
   window.vlgGet = function () { try { return localStorage.getItem('vlg') || 'Валки'; } catch (e) { return 'Валки'; } };
-  var cb = null, stub = false, custom = false;
+  var cb = null, onc = null, stub = false, custom = false;
   function nrm(x) { return String(x).toLowerCase().replace(/[’'ʼ`]/g, ''); }
   function validName(t) { return /^[A-Za-zА-Яа-яІіЇїЄєҐґ'’ʼ.\- ]{2,30}$/.test(t); }
-  function close() { $('vlgModal').style.display = 'none'; }
+  function close() { $('vlgModal').style.display = 'none'; var f = onc; onc = null; if (f) { try { f(); } catch (e) {} } }
   function choose(n) {
     if (stub) { if (window.catToast) window.catToast('У розробці 🚧', 1800); return; }
     try { localStorage.setItem('vlg', n); } catch (e) {}
@@ -5600,7 +5604,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
     box.appendChild(o);
   }
   window.vlgOpen = function (o) {
-    o = o || {}; stub = !!o.stub; cb = o.done || null; custom = false;
+    o = o || {}; stub = !!o.stub; cb = o.done || null; onc = o.closed || null; custom = false;
     $('vlgCard').className = 'vlg-card' + (stub ? ' stub' : '');
     $('vlgStub').style.display = stub ? 'block' : 'none';
     $('vlgQ').value = ''; $('vlgQ').placeholder = 'Пошук за літерами';
