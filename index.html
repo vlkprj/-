@@ -332,13 +332,7 @@
 <div id="app" style="display: none;">
     <div class="sticky-header">
         <div class="header-top">
-            <a href="https://t.me/valkyoperatyvno" target="_blank" class="branding" style="text-decoration: none; color: inherit;">
-    <img src="./logo.png" alt="" class="logo-img" onerror="this.style.display='none'">
-    <h1 class="app-title">
-        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-        ВАЛКИ
-    </h1>
-</a>
+            <button type="button" class="branding" id="brandBtn" onclick="window.vlgOpen && window.vlgOpen({stub:true})" aria-label="Населений пункт"><svg class="chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><h1 class="app-title"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>ВАЛКИ</h1></button>
 
             <div class="date-badge" id="dateDisplay">ОЧІКУЄМО</div>
         </div>
@@ -415,6 +409,7 @@
 <div class="source-text" style="font-size: 13px; color: #888; margin-bottom: 25px; line-height: 1.4; padding: 0 10px;">
         <b style="color: #aaa;">Джерела:</b> Харківобленерго, Сергій Д., Віта, Олександр, V.S, Yaroslav та інші інсайдери Валківського чатіку
     </div>
+<div class="foot-logo-wrap"><a href="https://t.me/valkyoperatyvno" target="_blank" aria-label="Валки, шо там?"><img src="./logo.png" alt="" class="logo-img foot-logo" onerror="this.style.display='none'"></a></div>
 <div onclick="document.getElementById('infoModal').style.display='flex'" style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#777;cursor:pointer;"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>Інформація</div>
 
 </div>
@@ -604,7 +599,7 @@
         const o = !!window.ICONS_OLD;
         if (k === 'sOn') return o ? statusIconOnOld : statusBoltOn;
         if (k === 'sOff') return o ? statusIconOffOld : statusBoltOff;
-        if (k === 'tOn') return o ? iconBulb : iconBoltOn;
+        if (k === 'tOn') return iconBulb;
         return o ? iconZapOff : iconBoltOff;
     }
 
@@ -2933,7 +2928,7 @@ function onAppReady() {
             <div class="vc-cm-msg" id="vcCmMsg"></div>
         </div>
         <div class="vc-volt-row" id="vcVoltRow" style="display:none;">
-            <button class="vc-volt-open" id="vcVoltOpen" type="button"><svg class="vc-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg>Повідомити напругу</button>
+            <button class="vc-volt-open" id="vcVoltOpen" type="button"><svg class="vc-ico" viewBox="0 2.6 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg>Повідомити напругу</button>
         </div>
         <div class="vc-cm-note" id="vcNote2" style="display:none;"><ul class="vc-cm-ul"><li>Ваш коментар живе 10 хвилин</li><li>Можна писати раз на 5 хвилин</li><li>Будьте чемними</li></ul></div>
     </div>
@@ -2941,13 +2936,13 @@ function onAppReady() {
 
 <div id="voltModal">
     <div class="vm-card">
-        <div class="vm-head"><svg class="vm-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg><span>Напруга</span></div>
+        <div class="vm-head"><svg class="vm-ico" viewBox="0 2.6 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg><span>Напруга</span></div>
         <div id="vmStep1">
             <div class="vm-desc">Маєте вольтметр або інший прилад для вимірювання напруги? Поділіться поточним показником: це допоможе іншим оцінити ситуацію в електромережі</div>
             <div class="vm-lbl">Яку напругу показує ваш прилад?</div>
             <div class="vm-disp"><input class="vm-in" id="vmIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="000" aria-label="Напруга у вольтах"><span class="vm-unit">В</span></div>
             <div class="vm-lbl" style="margin-top:16px;">Де ви вимірюєте?</div>
-            <input class="vm-st-in" id="vmSt" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Почніть вводити назву вулиці" aria-label="Вулиця">
+            <div class="vm-st-wrap"><input class="vm-st-in" id="vmSt" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Почніть вводити назву вулиці" aria-label="Вулиця"><button type="button" class="vm-pl" id="vmPl" aria-label="Населений пункт">📍 Валки ▾</button></div>
             <div class="vm-sug" id="vmSug"></div>
             <div class="vm-msg" id="vmMsg"></div>
             <button class="gbtn" id="vmSend" type="button">НАДІСЛАТИ</button>
@@ -3105,14 +3100,14 @@ function onAppReady() {
         el.className = 'vc-btn ' + (o.v === 1 ? 'on' : 'off');
     }
 
-    var CM = { list: [], ts: [], re: [], shown: {}, on: false, i: 0, timer: null, live: 0 }, CM_LITE = !!window.IS_LITE, CM_RM = false;
+    var CM = { list: [], ts: [], re: [], pl: [], shown: {}, on: false, i: 0, timer: null, live: 0 }, CM_LITE = !!window.IS_LITE, CM_RM = false;
     try { CM_RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
     function cmWait() { try { var t = +localStorage.getItem('vt_cm_t') || 0, w = Math.ceil((300000 - (Date.now() - t)) / 1000); return w > 0 ? w : 0; } catch (e) { return 0; } }
     function cmDone() { return cmWait() > 0; }
     function cmMarkDone() { try { localStorage.setItem('vt_cm_t', String(Date.now())); } catch (e) {} }
     function cmSet(cm) {
         if (!cm) return;
-        CM.on = !!cm.on; CM.list = (cm.list || []).slice(-16); CM.ts = (cm.ts || []).slice(-16); CM.re = (cm.re || []).slice(-16);
+        CM.on = !!cm.on; CM.list = (cm.list || []).slice(-16); CM.ts = (cm.ts || []).slice(-16); CM.re = (cm.re || []).slice(-16); CM.pl = (cm.pl || []).slice(-16);
         if (CM.i >= CM.list.length) CM.i = 0;
         if (!CM.on) cmStop();
     }
@@ -3148,17 +3143,29 @@ function onAppReady() {
         c.appendChild(q); c.appendChild(row); c.appendChild(x); o.appendChild(c); document.body.appendChild(o);
     }
     function cmAdminDel(ts, isV, mute, el) {
-        var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); CM.re.splice(k, 1); }
-        for (var q = CM.re.length - 1; q >= 0; q--) if (CM.re[q] === ts) { CM.list.splice(q, 1); CM.ts.splice(q, 1); CM.re.splice(q, 1); }
+        var k = CM.ts.indexOf(ts); if (k >= 0) { CM.list.splice(k, 1); CM.ts.splice(k, 1); CM.re.splice(k, 1); CM.pl.splice(k, 1); }
+        for (var q = CM.re.length - 1; q >= 0; q--) if (CM.re[q] === ts) { CM.list.splice(q, 1); CM.ts.splice(q, 1); CM.re.splice(q, 1); CM.pl.splice(q, 1); }
         if (el && el.parentNode) el.parentNode.removeChild(el);
         gasCall({ action: isV ? 'volt_del' : 'cm_del', slot: VT.cmSlot || (VT.st && VT.st.slot), ts: ts, mute: mute || '' }).then(function (r) { if (r && r.muted && window.catToast) window.catToast('🔇 Автору видано мут: ' + MUTE_TXT[mute], 2600); }).catch(function () {});
     }
     function repsOf(ts) {
         var a = [];
-        for (var q = 0; q < CM.list.length; q++) if (CM.re[q] === ts) a.push({ t: CM.list[q], ts: CM.ts[q] });
+        for (var q = 0; q < CM.list.length; q++) if (CM.re[q] === ts) a.push({ t: CM.list[q], ts: CM.ts[q], pl: CM.pl[q] || '' });
         return a;
     }
-    function rpCatch(b, text, ts, reps) {
+    function plv() { var p = ''; try { p = window.vlgGet ? window.vlgGet() : ''; } catch (e) {} return p === 'Валки' ? '' : p; }
+    function plTag(el, pl) { if (!pl) return; var e = document.createElement('span'); e.className = 'vc-pl'; e.textContent = pl; el.appendChild(e); }
+    function mkPlWrap(inp) {
+        var w = document.createElement('div'); w.className = 'vc-cm-wrap';
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'vc-cm-pl'; b.setAttribute('aria-label', 'Населений пункт');
+        var cap = document.createElement('div'); cap.className = 'vc-cm-plcap';
+        w.appendChild(inp); w.appendChild(b); w.appendChild(cap);
+        function sync() { var p = plv(); b.classList.toggle('on', !!p); b.textContent = p ? '📍' : '+'; cap.style.display = p ? 'block' : 'none'; cap.textContent = p ? 'Підпис: ' + p : ''; }
+        b.onclick = function (ev) { ev.stopPropagation(); if (window.vlgOpen) window.vlgOpen({ done: sync }); };
+        sync();
+        return { el: w, sync: sync };
+    }
+    function rpCatch(b, text, ts, reps, pl) {
         if (VT.rpOpen) return;
         VT.rpOpen = true; clearTimeout(VT.hideT);
         b.style.visibility = 'hidden';
@@ -3167,8 +3174,8 @@ function onAppReady() {
         var stage = 'pick', busy = false;
         function thread() {
             var t = document.createElement('div'); t.className = 'rp-thread';
-            var c = document.createElement('div'); c.className = 'rp-cap'; c.textContent = text; t.appendChild(c);
-            reps.forEach(function (x) { var d = document.createElement('div'); d.className = 'rp-rep'; d.textContent = x.t; t.appendChild(d); });
+            var c = document.createElement('div'); c.className = 'rp-cap'; c.textContent = text; plTag(c, pl); t.appendChild(c);
+            reps.forEach(function (x) { var d = document.createElement('div'); d.className = 'rp-rep'; d.textContent = x.t; plTag(d, x.pl); t.appendChild(d); });
             return t;
         }
         function close() {
@@ -3198,9 +3205,10 @@ function onAppReady() {
             var f = document.createElement('div'); f.className = 'rp-form';
             var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.className = 'vc-cm-in'; inp.placeholder = 'Ваша відповідь, до 40 символів';
             inp.setAttribute('autocomplete', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false');
+            var pw = mkPlWrap(inp);
             var cnt = document.createElement('span'); cnt.className = 'vc-cm-cnt'; cnt.textContent = '40';
             var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'vc-cm-send'; sb.textContent = '➤';
-            f.appendChild(inp); f.appendChild(cnt); f.appendChild(sb); box.appendChild(f);
+            f.appendChild(pw.el); f.appendChild(cnt); f.appendChild(sb); box.appendChild(f);
             var msg = document.createElement('div'); msg.className = 'vc-cm-msg'; box.appendChild(msg);
             var cl = document.createElement('div'); cl.className = 'rp-cancel'; cl.textContent = 'Скасувати'; cl.onclick = function (ev) { ev.stopPropagation(); close(); }; box.appendChild(cl);
             inp.oninput = function () { cnt.textContent = String(40 - Array.from(inp.value).length); };
@@ -3208,7 +3216,7 @@ function onAppReady() {
                 var txt = inp.value.replace(/\s+/g, ' ').trim(); if (!txt || busy) return;
                 var w = cmWait(); if (w > 0) { msg.textContent = 'Наступний коментар через ' + Math.ceil(w / 60) + ' хв'; return; }
                 busy = true; sb.textContent = '…'; msg.textContent = '';
-                gasCall({ action: 'comment', slot: VT.cmSlot, text: txt, re: ts }).then(function (r) {
+                gasCall({ action: 'comment', slot: VT.cmSlot, text: txt, re: ts, pl: plv() }).then(function (r) {
                     busy = false; sb.textContent = '➤';
                     if (r && r.ok && r.active !== false && !r.stale) {
                         cmMarkDone(); (VT.own = VT.own || {})[txt] = 1; cmSet(r.cm);
@@ -3217,7 +3225,7 @@ function onAppReady() {
                         if (isAdmin) { var okRe = false; for (var z = 0; z < CM.list.length; z++) if (CM.list[z] === txt && CM.re[z] === ts) okRe = true; if (!okRe && window.catToast) window.catToast('⚠️ Сервер не повернув звʼязок відповіді: перевір, що GAS задеплоєно новою версією', 6000); }
                         close(); cmRun();
                         var rr = repsOf(ts);
-                        setTimeout(function () { cmPop(text, ts, rr); }, 260);
+                        setTimeout(function () { cmPop(text, ts, rr, pl); }, 260);
                         $v('vcCmRow').style.display = 'none';
                         return;
                     }
@@ -3254,15 +3262,15 @@ function onAppReady() {
         for (var q = 0; q < CM.list.length; q++) if (!CM.re[q] && CM.list[q].charAt(0) !== '⚡') return true;
         return false;
     }
-    function cmPop(text, ts, reps) {
+    function cmPop(text, ts, reps, pl) {
         var h = $v('vcCm'), vcc = $v('voteCard'); if (!h || CM_RM || !vcc || vcc.className.indexOf('show') < 0) return;
         var isV = text.charAt(0) === '⚡';
-        var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (isV) b.className += ' volt';
+        var b = document.createElement('div'); b.className = 'vc-bub'; b.textContent = text; if (isV) b.className += ' volt'; else plTag(b, pl);
         var rc = null;
         if (!isV && reps && reps.length) {
             rc = document.createElement('div'); rc.className = 'vc-reps';
             reps.forEach(function (x, n) {
-                var d = document.createElement('div'); d.className = 'vc-rep'; d.textContent = x.t; d.style.setProperty('--d', (0.9 + n * 0.7) + 's');
+                var d = document.createElement('div'); d.className = 'vc-rep'; d.textContent = x.t; plTag(d, x.pl); d.style.setProperty('--d', (0.9 + n * 0.7) + 's');
                 if (isAdmin && x.ts) { d.style.pointerEvents = 'auto'; d.onclick = function (ev) { ev.stopPropagation(); cmChoose(x.t, function (mute) { cmAdminDel(x.ts, false, mute, d); }); }; }
                 rc.appendChild(d);
             });
@@ -3270,7 +3278,7 @@ function onAppReady() {
         }
         if (ts && !isV && (isAdmin || VT.voted)) {
             b.style.pointerEvents = 'auto'; b.className += ' catch';
-            b.onclick = function () { rpCatch(b, text, ts, reps || []); };
+            b.onclick = function () { rpCatch(b, text, ts, reps || [], pl); };
         } else if (isAdmin && ts && isV) {
             b.style.pointerEvents = 'auto';
             b.onclick = function () { cmChoose(text, function (mute) { cmAdminDel(ts, true, mute, b); }); };
@@ -3290,7 +3298,7 @@ function onAppReady() {
             var now = Date.now(), n = CM.list.length, k = -1;
             for (var j = 0; j < n; j++) { var q = (CM.i + j) % n; if (CM.re[q]) continue; if (now - (CM.shown[CM.ts[q]] || 0) > 7000) { k = q; break; } }
             if (k < 0) return;
-            CM.shown[CM.ts[k]] = now; CM.i = k + 1; cmPop(CM.list[k], CM.ts[k], repsOf(CM.ts[k]));
+            CM.shown[CM.ts[k]] = now; CM.i = k + 1; cmPop(CM.list[k], CM.ts[k], repsOf(CM.ts[k]), CM.pl[k] || '');
         }
         setTimeout(tick, 300);
         CM.timer = setInterval(tick, CM_LITE ? 1500 : 900);
@@ -3308,7 +3316,7 @@ function onAppReady() {
         var txt = $v('vcCmIn').value.replace(/\s+/g, ' ').trim(), slot = VT.cmSlot;
         if (!txt || !slot || VT.cmBusy || cmDone(slot)) return;
         VT.cmBusy = true; $v('vcCmMsg').textContent = ''; $v('vcCmSend').textContent = '…';
-        gasCall({ action: 'comment', slot: slot, text: txt }).then(function (r) {
+        gasCall({ action: 'comment', slot: slot, text: txt, pl: plv() }).then(function (r) {
             VT.cmBusy = false; $v('vcCmSend').textContent = '➤';
             if (r && r.ok && r.active !== false && !r.stale) {
                 cmMarkDone(slot); cmSet(r.cm);
@@ -3316,7 +3324,7 @@ function onAppReady() {
                 $v('vcCmRow').style.display = 'none';
                 var dn = $v('vcCmDone'); dn.innerHTML = window.loaderDots; dn.style.display = 'flex';
                 setTimeout(function () { dn.style.display = 'none'; dn.innerHTML = ''; }, 2600);
-                cmRun(); cmPop(txt, null);
+                cmRun(); cmPop(txt, null, [], plv());
                 clearTimeout(VT.hideT); VT.hideT = setTimeout(hideCard, 8000);
                 return;
             }
@@ -3485,7 +3493,9 @@ function onAppReady() {
     $v('vcA').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcB').onclick = function () { sendVote(+this.getAttribute('data-v')); };
     $v('vcX').onclick = function () { if (VT.st) markDismissed(VT.st.slot); hideCard(); };
+    (function () { var inp = $v('vcCmIn'), pw = mkPlWrap(inp), par = inp.parentNode; par.insertBefore(pw.el, par.firstChild); VT.plSync = pw.sync; })();
     $v('vcCmOpen').onclick = function () {
+        if (VT.plSync) VT.plSync();
         var w = cmWait(); if (w > 0) { $v('vcCmMsg').textContent = 'Наступний коментар через ' + Math.ceil(w / 60) + ' хв'; return; }
         clearTimeout(VT.hideT);
         this.style.display = 'none'; $v('vcCmForm').style.display = 'flex'; cmCount();
@@ -3517,6 +3527,7 @@ function onAppReady() {
     function stPick(s) { VOLT.st = s; $v('vmSt').value = s; $v('vmSug').style.display = 'none'; $v('vmMsg').textContent = ''; }
     function stRender() {
         var q = $v('vmSt').value, list = stFind(q), box = $v('vmSug');
+        if (plv()) { VOLT.st = q.replace(/\s+/g, ' ').trim().slice(0, 30); box.style.display = 'none'; return; }
         VOLT.st = '';
         for (var i = 0; i < STREETS.length; i++) if (nrm(STREETS[i]) === nrm(q).trim() && q.trim()) VOLT.st = STREETS[i];
         box.innerHTML = '';
@@ -3528,8 +3539,22 @@ function onAppReady() {
         });
         box.style.display = 'block';
     }
+    function plvSync() {
+        var p = plv(), b = $v('vmPl'), inp = $v('vmSt');
+        b.textContent = '📍 ' + (p || 'Валки') + ' ▾'; b.className = 'vm-pl' + (p ? ' on' : '');
+        inp.placeholder = 'Почніть вводити назву вулиці'; inp.readOnly = !!p;
+        if (p) { inp.value = p; VOLT.st = ''; }
+    }
+    $v('vmPl').onclick = function () {
+        if (!window.vlgOpen) return;
+        window.vlgOpen({ done: function () {
+            plvSync(); $v('vmSug').style.display = 'none';
+            if (!plv()) { var last = ''; try { last = localStorage.getItem('vt_vs') || ''; } catch (e) {} if (STREETS.indexOf(last) >= 0) stPick(last); else { VOLT.st = ''; $v('vmSt').value = ''; } }
+        } });
+    };
     function vmStep(n) { $v('vmStep1').style.display = n === 1 ? 'block' : 'none'; $v('vmStep2').style.display = n === 2 ? 'block' : 'none'; }
     function voltWait() { try { var t = +localStorage.getItem('vt_vv_t') || 0, w = Math.ceil((300000 - (Date.now() - t)) / 1000); return w > 0 ? w : 0; } catch (e) { return 0; } }
+    function stEscV(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     function voltOpen() {
         if ($v('vcVoltOpen').className.indexOf('dis') >= 0) { if (window.catToast) window.catToast('🔌 Поки світла немає, показник не додати', 2800); return; }
         var w = voltWait();
@@ -3537,7 +3562,8 @@ function onAppReady() {
         clearTimeout(VT.hideT);
         var last = ''; try { last = localStorage.getItem('vt_vs') || ''; } catch (e) {}
         $v('vmIn').value = ''; $v('vmMsg').textContent = ''; VOLT.val = 0; $v('vmSug').style.display = 'none';
-        if (STREETS.indexOf(last) >= 0) stPick(last); else { VOLT.st = ''; $v('vmSt').value = ''; }
+        if (!plv() && STREETS.indexOf(last) >= 0) stPick(last); else { VOLT.st = ''; $v('vmSt').value = ''; }
+        plvSync();
         vmStep(1);
         $v('voltModal').style.display = 'flex';
         setTimeout(function () { try { $v('vmIn').focus(); } catch (e) {} }, 80);
@@ -3549,19 +3575,19 @@ function onAppReady() {
     function vmAsk() {
         var v = +$v('vmIn').value;
         if (!(v >= 120 && v <= 280)) { $v('vmMsg').textContent = 'Введіть значення від 120 до 280 В'; return; }
-        if (!VOLT.st) { $v('vmMsg').textContent = 'Оберіть вулицю зі списку'; return; }
+        if (!VOLT.st && !plv()) { $v('vmMsg').textContent = 'Оберіть вулицю зі списку'; return; }
         VOLT.val = v;
-        $v('vmConf').innerHTML = 'Ви вказали <b>' + v + ' В</b>, ' + VOLT.st + '.<br>Це показник вашого приладу прямо зараз?';
+        $v('vmConf').innerHTML = 'Ви вказали <b>' + v + ' В</b>, ' + (plv() ? stEscV(plv() + (VOLT.st ? ', ' + VOLT.st : '')) : VOLT.st) + '.<br>Це показник вашого приладу прямо зараз?';
         vmStep(2);
     }
     function vmSend() {
         var slot = VT.cmSlot;
-        if (VOLT.busy || !VOLT.val || !VOLT.st || !slot) return;
+        if (VOLT.busy || !VOLT.val || (!VOLT.st && !plv()) || !slot) return;
         VOLT.busy = true; $v('vmYes').textContent = '…';
-        gasCall({ action: 'volt', slot: slot, v: VOLT.val, st: VOLT.st }).then(function (r) {
+        gasCall({ action: 'volt', slot: slot, v: VOLT.val, st: VOLT.st, pl: plv() }).then(function (r) {
             VOLT.busy = false; $v('vmYes').textContent = 'Так, надіслати';
             if (r && r.ok && r.active !== false && !r.stale) {
-                try { localStorage.setItem('vt_vv_t', String(Date.now())); localStorage.setItem('vt_vs', VOLT.st); } catch (e) {}
+                try { localStorage.setItem('vt_vv_t', String(Date.now())); if (!plv()) localStorage.setItem('vt_vs', VOLT.st); } catch (e) {}
                 cmSet(r.cm);
                 for (var q = CM.list.length - 1; q >= 0; q--) if (CM.list[q].indexOf('⚡ ' + VOLT.val + ' В') === 0) { CM.shown[CM.ts[q]] = Date.now(); cmPop(CM.list[q], null); break; }
                 voltClose(); cmRun();
@@ -3869,14 +3895,15 @@ function onAppReady() {
             VB.list = items;
             if (VB.pend) { VB.pend = items; return; }
             VB.pend = items;
-            var tries = 0, tm = setInterval(function () {
+            var tries = 0, tm = null, tick = function () {
                 tries++;
                 var st = $v('timerStatus'), app = $v('app');
-                if (tries > 60 || (UIQ.n >= 2 && !UIQ.hold)) { clearInterval(tm); VB.pend = null; VB.used = true; vbTagUpdate(); return; }
+                if (tries > 200 || (UIQ.n >= 2 && !UIQ.hold)) { clearInterval(tm); VB.pend = null; VB.used = true; vbTagUpdate(); return; }
                 if (!st || !app || app.style.display === 'none' || blocked() || !st.offsetWidth) return;
                 if (UIQ.pendingHigher('volt') || !UIQ.take('volt', VB_MS + 1500, 2)) return;
                 clearInterval(tm); var pv = VB.pend; VB.pend = null; showVb(pv, VB_MS, false);
-            }, 800);
+            };
+            tm = setInterval(tick, 250); tick();
             return;
         }
         var fresh = items[0].ts > VB.seenTs;
@@ -5204,6 +5231,7 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
         <h3 style="margin: 0; font-weight: 900; font-size: 18px; color: #c084fc;">🤫 Інсайд</h3>
         <div id="amCur" style="margin-top: 6px; font-size: 12px; color: #888; line-height: 1.4;"></div>
         <div class="am-tools" id="amTools">
+            <button type="button" data-a="undo" aria-label="Скасувати" title="Скасувати">↶</button>
             <button type="button" data-a="b" aria-label="Жирний"><b>B</b></button>
             <button type="button" data-a="i" aria-label="Курсив"><i>I</i></button>
             <button type="button" data-a="u" aria-label="Підкреслений"><u>U</u></button>
@@ -5273,7 +5301,17 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
     var $a = function (id) { return document.getElementById(id); };
     function amPrev() { if (window.annRender) window.annRender($a('amPrev'), $a('amText').value); if (!$a('amText').value.trim()) $a('amPrev').textContent = ''; }
     function amSel() { var t = $a('amText'); return { t: t, s: t.selectionStart, e: t.selectionEnd, v: t.value }; }
+    var amH = [], amLast = 0;
+    function amSnap() { var t = $a('amText'); if (amH.length && amH[amH.length - 1].v === t.value) return; amH.push({ v: t.value, s: t.selectionStart, e: t.selectionEnd }); if (amH.length > 80) amH.shift(); }
+    function amUndo() {
+        var t = $a('amText');
+        while (amH.length && amH[amH.length - 1].v === t.value) amH.pop();
+        var h = amH.pop(); if (!h) return;
+        t.value = h.v; t.focus(); try { t.setSelectionRange(h.s, h.e); } catch (x) {}
+        amPrev();
+    }
     function amPut(from, to, text, cs, ce) {
+        amSnap();
         var t = $a('amText'), v = t.value;
         t.value = v.slice(0, from) + text + v.slice(to);
         t.focus(); try { t.setSelectionRange(cs, ce); } catch (x) {}
@@ -5294,19 +5332,21 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
     $a('amTools').addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
         var a = b.getAttribute('data-a'), c = b.getAttribute('data-c');
-        if (c) amWrap('<span style="color:' + c + '">', '</span>');
+        if (a === 'undo') amUndo();
+        else if (c) amWrap('<span style="color:' + c + '">', '</span>');
         else if (a === 'b') amWrap('<b>', '</b>');
         else if (a === 'i') amWrap('<i>', '</i>');
         else if (a === 'u') amWrap('<u>', '</u>');
         else if (a === 'ul') amList();
         else if (a === 'left' || a === 'center' || a === 'right') amWrap('<div style="text-align:' + a + '">', '</div>');
     });
+    $a('amText').addEventListener('beforeinput', function () { var n = Date.now(); if (n - amLast > 700) amSnap(); amLast = n; });
     $a('amText').addEventListener('input', amPrev);
     window.openAnn = function () {
         if (typeof isAdmin === 'undefined' || !isAdmin) return;
         $a('amText').value = (typeof globalAnnouncement !== 'undefined' && globalAnnouncement) ? globalAnnouncement : '';
         $a('amCur').textContent = (typeof globalAnnouncement !== 'undefined' && globalAnnouncement) ? ('Зараз показується' + (window.annBy ? ' (інсайд від ' + window.annBy + ')' : '') + '. Збереження замінить його.') : 'Зараз інсайду немає.';
-        amPrev();
+        amH = []; amPrev();
         $a('annModal').style.display = 'flex';
     };
     $a('amSave').onclick = async function () {
@@ -5475,5 +5515,102 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 @media (max-width: 340px) { .vc-lbl { width: 112px; font-size: 13px; } .vc-btn { font-size: 13px; } .vc-q { font-size: 17px; } }
 @media (prefers-reduced-motion: reduce) { .vc-neon, .vc-fill.win::after { display: none; } .vc-fill.win { animation: none !important; } }
 </style>
+
+<style>
+.branding { background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 7px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.branding .chev { opacity: .45; flex: none; }
+.foot-logo-wrap { display: flex; justify-content: center; margin: -8px 0 18px; }
+.foot-logo { display: block; width: 40px; height: 40px; }
+.vc-cm-wrap { position: relative; -webkit-box-flex: 1; flex: 1 1 0; min-width: 0; }
+.vc-cm-wrap .vc-cm-in { width: 100%; padding-right: 42px; }
+.vc-cm-pl { position: absolute; right: 7px; top: 8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.06); color: #bbb; font-size: 17px; line-height: 1; font-family: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vc-cm-pl.on { color: var(--c-yellow); border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.1); font-size: 13px; }
+.vc-cm-plcap { display: none; margin: 5px 0 0 4px; text-align: left; font-size: 11px; font-weight: 600; color: #8b8b93; }
+.vc-cm-form { align-items: flex-start; }
+.vc-cm-form .vc-cm-cnt { margin-top: 13px; }
+.rp-form { align-items: flex-start; }
+.vc-pl { display: block; margin-top: 2px; font-size: 10px; font-weight: 600; opacity: .55; line-height: 1.1; text-align: left; letter-spacing: .2px; }
+.rp-cap .vc-pl, .rp-rep .vc-pl { font-size: 10.5px; }
+.vm-st-wrap { position: relative; }
+.vm-st-wrap .vm-st-in { padding-right: 118px; }
+.vm-pl { position: absolute; right: 6px; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); max-width: 108px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08); color: #ccc; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vm-pl.on { color: var(--c-yellow); border-color: rgba(251,191,36,.5); background: rgba(251,191,36,.1); }
+.vc-bub { background: rgba(255,255,255,.17); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.vc-rep { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.am-tools button[data-a="undo"] { font-size: 16px; }
+#vlgModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,.85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); z-index: 10080; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.vlg-card { background: #111; border: 1px solid #333; border-radius: 20px; width: 100%; max-width: 380px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.vlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px; font-size: 17px; font-weight: 900; color: #fff; }
+.vlg-x { color: #666; font-size: 30px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.vlg-stub { margin: 4px 18px 8px; padding: 10px 12px; border-radius: 12px; background: rgba(251,191,36,.08); border: 1px dashed rgba(251,191,36,.4); color: #fde68a; font-size: 13px; font-weight: 700; text-align: center; }
+.vlg-q { margin: 6px 18px 8px; width: calc(100% - 36px); }
+.vlg-list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 10px 14px; }
+.vlg-it { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px; border-radius: 12px; font-size: 15px; font-weight: 700; color: #e4e4e7; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vlg-it:active { background: rgba(251,191,36,.12); }
+.vlg-it .ck { color: var(--c-yellow); }
+.vlg-it.cur { color: var(--c-yellow); }
+.vlg-it.other { color: #a1a1aa; }
+.vlg-card.stub .vlg-it { opacity: .42; }
+.vlg-hint { margin: 0 18px 8px; font-size: 12px; color: #f0867d; min-height: 0; }
+</style>
+<div id="vlgModal"><div class="vlg-card" id="vlgCard">
+  <div class="vlg-head"><span>Населений пункт</span><span class="vlg-x" id="vlgX">&times;</span></div>
+  <div class="vlg-stub" id="vlgStub" style="display:none;">🚧 У розробці. Вибір населеного пункту поки недоступний</div>
+  <input class="ul-q vlg-q" id="vlgQ" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Пошук за літерами" aria-label="Пошук">
+  <div class="vlg-hint" id="vlgHint"></div>
+  <div class="vlg-list" id="vlgList"></div>
+</div></div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  window.VILLAGES = ['Валки'].concat(["Баранове", "Благодатне", "Бугаївка", "Бурякове", "Бурівка", "Буцьківка", "Велика Губщина", "Велика Кадигробівка", "Високопілля", "Вишневе", "Водопій", "Водяна Балка", "Війтенки", "Вільхівське", "Газове", "Гвоздьове", "Гонтів Яр", "Гребінники", "Гринців Ріг", "Гузівка", "Данильчин Кут", "Добропілля", "Довжик", "Дорофіївка", "Журавлі", "Завгороднє", "Зайцівка", "Заміське", "Золочівське", "Кантакузівка", "Катричівка", "Кобзарівка", "Ков’яги", "Коверівка", "Козаченківка", "Колодківка", "Конвалії", "Корнієнкове", "Корсунове", "Корсунівка", "Косенкове", "Костів", "Круглик", "Крута Балка", "Кузьмівка", "Лисконоги", "Литвинівка", "Майдан", "Мала Кадигробівка", "Манили", "Мельникове", "Минківка", "Михайлівка", "Мозолівка", "Мізяки", "Мірошники", "Нестеренки", "Новий Мерчик", "Новоселівка", "Огульці", "Олександрівка", "Очеретове", "Пасічне", "Перекіп", "Перепелицівка", "Петренкове", "Привокзальне", "Піски", "Рогівка", "Розсохівка", "Рудий Байрак", "Рідкодуб", "Різдвяне", "Свинарі", "Семківка", "Серпневе", "Сидоренкове", "Симиренківське", "Скельки", "Сніжків", "Соснівка", "Старий Мерчик", "Старі Валки", "Суха Балка", "Тетющине", "Трохимівка", "Тугаївка", "Тупицівка", "Халимонівка", "Хворостове", "Черемушна", "Шарівка", "Шевченкове", "Шелудькове", "Шийки", "Шлях", "Щербинівка", "Яблунівка", "Ясеневе", "Яхременки"]);
+  window.vlgGet = function () { try { return localStorage.getItem('vlg') || 'Валки'; } catch (e) { return 'Валки'; } };
+  var cb = null, stub = false, custom = false;
+  function nrm(x) { return String(x).toLowerCase().replace(/[’'ʼ`]/g, ''); }
+  function validName(t) { return /^[A-Za-zА-Яа-яІіЇїЄєҐґ'’ʼ.\- ]{2,30}$/.test(t); }
+  function close() { $('vlgModal').style.display = 'none'; }
+  function choose(n) {
+    if (stub) { if (window.catToast) window.catToast('У розробці 🚧', 1800); return; }
+    try { localStorage.setItem('vlg', n); } catch (e) {}
+    close(); if (cb) { try { cb(n); } catch (e) {} }
+  }
+  function draw() {
+    var q = nrm($('vlgQ').value).trim(), cur = window.vlgGet(), box = $('vlgList'), hint = $('vlgHint');
+    hint.textContent = '';
+    var a = [], b = [];
+    window.VILLAGES.forEach(function (n) { var m = nrm(n); if (!q || m.indexOf(q) === 0) a.push(n); else if (m.indexOf(q) >= 0) b.push(n); });
+    var list = a.concat(b);
+    box.innerHTML = '';
+    list.forEach(function (n) {
+      var d = document.createElement('div'); d.className = 'vlg-it' + (n === cur ? ' cur' : '');
+      var sp = document.createElement('span'); sp.textContent = n; d.appendChild(sp);
+      if (n === cur) { var c = document.createElement('span'); c.className = 'ck'; c.textContent = '✓'; d.appendChild(c); }
+      d.onclick = function () { choose(n); };
+      box.appendChild(d);
+    });
+    var o = document.createElement('div'); o.className = 'vlg-it other';
+    var raw = $('vlgQ').value.replace(/\s+/g, ' ').trim();
+    o.textContent = (!list.length && raw) ? '✏️ Інший: «' + raw + '»' : '✏️ Інший…';
+    o.onclick = function () {
+      if (stub) { choose(''); return; }
+      if (!raw) { custom = true; $('vlgQ').placeholder = 'Введіть назву населеного пункту'; $('vlgQ').focus(); hint.textContent = 'Введіть назву й натисніть «Інший»'; return; }
+      if (!validName(raw)) { hint.textContent = 'Тільки літери, від 2 до 30 символів'; return; }
+      choose(raw.charAt(0).toUpperCase() + raw.slice(1));
+    };
+    box.appendChild(o);
+  }
+  window.vlgOpen = function (o) {
+    o = o || {}; stub = !!o.stub; cb = o.done || null; custom = false;
+    $('vlgCard').className = 'vlg-card' + (stub ? ' stub' : '');
+    $('vlgStub').style.display = stub ? 'block' : 'none';
+    $('vlgQ').value = ''; $('vlgQ').placeholder = 'Пошук за літерами';
+    draw();
+    $('vlgModal').style.display = 'flex';
+  };
+  $('vlgQ').addEventListener('input', draw);
+  $('vlgX').onclick = close;
+  $('vlgModal').addEventListener('click', function (e) { if (e.target === $('vlgModal')) close(); });
+})();
+</script>
 </body>
 </html>
