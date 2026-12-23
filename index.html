@@ -3664,7 +3664,7 @@ function onAppReady() {
     $v('vmEdit').onclick = function () { vmStep(1); setTimeout(function () { try { $v('vmIn').focus(); $v('vmIn').select(); } catch (e) {} }, 60); };
     $v('vmClose').onclick = voltClose;
 
-    var VB = { list: [], i: 0, v: null, el: null, card: null, hist: null, tag: null, t: null, used: false, live: false, pend: null, busy: false, touched: false, seenTs: 0, lastPull: 0, likeBusy: false }, VB_MS = 10000, VB_TAG_MS = 20000, VB_MAX_AGE = 3600;
+    var VB = { list: [], i: 0, v: null, el: null, card: null, hist: null, tag: null, t: null, used: false, live: false, pend: null, busy: false, touched: false, seenTs: 0, lastPull: 0, likeBusy: false }, VB_MS = 4000, VB_TAG_MS = 20000, VB_MAX_AGE = 3600;
     function voltAgo(ts) {
         var m = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 60));
         return m < 1 ? 'щойно' : m + ' хв. тому';
@@ -5701,10 +5701,10 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 #voltBub .vb-t { flex: 1 1 0; }
 #voltBub .vb-sig { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 6px 0 2px; font-size: 11px; font-weight: 600; line-height: 1; color: #bba96a; }
 #voltBub .vb-sig .vb-ag { flex: none; opacity: .7; font-weight: 500; white-space: nowrap; }
-#voltBub .vb-who { display: inline-flex; align-items: center; gap: 5px; min-width: 0; margin-left: auto; }
-#voltBub .vb-sig .vb-by { opacity: .55; font-weight: 500; }
+#voltBub .vb-who { display: inline-flex; align-items: center; gap: 1px; min-width: 0; margin-left: auto; }
+#voltBub .vb-sig .vb-by { opacity: .55; font-weight: 500; margin-right: 2px; }
 #voltBub .vb-sig .vb-nm { min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#voltBub .vb-sig .vb-vf { padding: 4px; margin: -4px -2px -4px -2px; }
+#voltBub .vb-sig .vb-vf { padding: 4px; margin: -4px -3px -4px 0; }
 .ann-ed { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; margin-left: 2px; border-radius: 13px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #a1a1aa; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #toastInside { padding: 18px 20px 16px; }
 .am-new { margin-top: 8px; border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fde68a; }
