@@ -3675,12 +3675,12 @@ function onAppReady() {
     var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
     var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9V5l8 7-8 7v-4.1c-5.3 0-8.6 1.6-11 5.1 1-5.4 4.4-10.2 11-11z"/></svg>';
     window.vfSvg = function (lv, sz) {
-        var c = lv === 2 ? '#34c759' : '#2f9bff'; sz = sz || 15;
-        return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true" style="display:block"><g fill="' + c + '"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5"/><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" transform="rotate(45 12 12)"/></g><path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var c = lv === 2 ? '#34c759' : (lv === 1 ? '#2f9bff' : '#8d8d94'); sz = sz || 15;
+        return '<svg viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" aria-hidden="true" style="display:block' + (lv ? '' : ';opacity:.4') + '"><g fill="' + c + '"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5"/><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="5" transform="rotate(45 12 12)"/></g><path d="M7.7 12.4l3 3 5.7-6.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     };
     function vfTip(el) {
         var old = document.getElementById('vfTip'); if (old) old.parentNode.removeChild(old);
-        var r = el.getBoundingClientRect(), t = document.createElement('div'); t.id = 'vfTip'; t.className = 'vf-tip'; t.textContent = 'Надійний';
+        var r = el.getBoundingClientRect(), t = document.createElement('div'); t.id = 'vfTip'; t.className = 'vf-tip'; t.textContent = el.getAttribute('data-tip') || 'Надійний';
         document.body.appendChild(t);
         var x = Math.min(Math.max(r.left + r.width / 2, 44), window.innerWidth - 44);
         t.style.left = x + 'px'; t.style.top = (r.top - 8) + 'px';
@@ -3794,10 +3794,10 @@ function onAppReady() {
         VB.v = v;
         var n = VB.list.length, liked = vbLiked(v.ts), cnt = Math.max(+v.lk || 0, liked ? 1 : 0);
         var shn = Math.max(+v.sh || 0, vbShared(v.ts) ? 1 : 0);
-        VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2"><span class="vb-st">' + vbEsc(String(v.a).replace(/\s*\(кол\.[^)]*\)/, '')) + '</span><span class="vb-ag"> · ' + voltAgo(v.ts) + '</span></span></span>'
-            + '<span class="vb-right"><span class="vb-act"><button type="button" class="vb-share" aria-label="Поділитися показником">' + SHARE + '<i>' + (shn > 0 ? shn : '') + '</i></button>'
+        VB.card.innerHTML = '<span class="vb-ico" aria-hidden="true">⚡️</span><span class="vb-t"><span class="vb-l1">Напруга: ' + (+v.v) + ' В</span><span class="vb-l2"><span class="vb-st">' + vbEsc(String(v.a).replace(/\s*\(кол\.[^)]*\)/, '')) + '</span></span></span>'
+            + '<span class="vb-act"><button type="button" class="vb-share" aria-label="Поділитися показником">' + SHARE + '<i>' + (shn > 0 ? shn : '') + '</i></button>'
             + '<button type="button" class="vb-like' + (liked ? ' on' : '') + (pop ? ' pop' : '') + '" aria-label="Подякувати за показник">' + HEART + '<i>' + (cnt > 0 ? cnt : '') + '</i></button></span>'
-            + (v.n ? '<span class="vb-sig">' + (+v.vf ? '<span class="vb-vf" role="img" aria-label="Надійний">' + window.vfSvg(+v.vf, 11) + '</span>' : '') + '<span class="vb-nm">' + vbEsc(v.n) + '</span></span>' : '') + '</span>';
+            + '<span class="vb-sig"><span class="vb-ag">' + voltAgo(v.ts) + '</span>' + (v.n ? '<span class="vb-who"><span class="vb-by">від:</span><span class="vb-vf" role="img" data-tip="' + (+v.vf ? 'Надійний' : 'Рейтинг довіри відсутній') + '">' + window.vfSvg(+v.vf || 0, 12) + '</span><span class="vb-nm">' + vbEsc(v.n) + '</span></span>' : '') + '</span>';
         VB.el.classList.toggle('single', n < 2);
         VB.hist.querySelector('b').textContent = (VB.i + 1) + '/' + n;
         vbSpark();
@@ -5697,10 +5697,14 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 #voltBub .vb-l2 { display: flex; align-items: baseline; min-width: 0; overflow-wrap: normal; white-space: nowrap; }
 #voltBub .vb-l2 .vb-st { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #voltBub .vb-l2 .vb-ag { flex: none; white-space: pre; opacity: .8; }
-#voltBub .vb-right { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-#voltBub .vb-sig { display: inline-flex; align-items: center; gap: 3px; max-width: 98px; font-size: 10px; font-weight: 600; line-height: 1; color: #bba96a; opacity: .85; }
-#voltBub .vb-sig .vb-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#voltBub .vb-sig .vb-vf { padding: 3px; margin: -3px 0 -3px -3px; }
+#voltBub .vb-card { flex-wrap: wrap; row-gap: 6px; }
+#voltBub .vb-t { flex: 1 1 0; }
+#voltBub .vb-sig { flex: 0 0 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 0 6px 0 2px; font-size: 11px; font-weight: 600; line-height: 1; color: #bba96a; }
+#voltBub .vb-sig .vb-ag { flex: none; opacity: .7; font-weight: 500; white-space: nowrap; }
+#voltBub .vb-who { display: inline-flex; align-items: center; gap: 5px; min-width: 0; margin-left: auto; }
+#voltBub .vb-sig .vb-by { opacity: .55; font-weight: 500; }
+#voltBub .vb-sig .vb-nm { min-width: 0; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#voltBub .vb-sig .vb-vf { padding: 4px; margin: -4px -2px -4px -2px; }
 .ann-ed { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; margin-left: 2px; border-radius: 13px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #a1a1aa; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #toastInside { padding: 18px 20px 16px; }
 .am-new { margin-top: 8px; border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); color: #fde68a; }
