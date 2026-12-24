@@ -479,7 +479,8 @@
         { id: 829103550, label: 'Віталій' },
         { id: 6426054056, label: 'Людмила' },
         { username: 'ceyayce', label: 'Yaroslav', via: true },
-        { id: 5122094342, label: '@windyxa', via: true, free: true }
+        { id: 5122094342, label: '@windyxa', via: true, free: true },
+        { username: 'just_electrician', label: 'Yuriy' }
     ];
     const INSIDER_LABELS = INSIDERS.map(x => x.label);
     const SOURCE_LABELS = INSIDER_LABELS.concat(['Олександр', 'Харківобленерго']);
@@ -2537,21 +2538,31 @@ function pvAgo(ts) { const m = Math.max(0, Math.floor((Date.now() / 1000 - ts) /
 function pvLeft(ms) { return ms > 25 * 864e5 ? 'назавжди' : ms > 864e5 ? 'ще ' + Math.ceil(ms / 864e5) + ' дн' : 'ще ' + Math.max(1, Math.ceil(ms / 36e5)) + ' год'; }
 function pvRender() {
     const l = window.pvList || [];
-    if (!l.length) { $g('pVolt').innerHTML = '<div class="adm-hint">' + (window.pvTab === 'muted' ? 'Замучених немає' : 'Поки ніхто не передавав показників') + '</div>'; return; }
-    $g('pVolt').innerHTML = l.map((x, i) => {
+    if (!l.length) { $g('pVolt').innerHTML = '<div class="adm-hint">' + (window.pvTab === 'muted' ? 'Замьючених немає' : 'Поки ніхто не передавав показників') + '</div>'; return; }
+    const card = (x, i) => {
         const nm = stEsc(x.name || 'без імені'), un = x.un ? '@' + stEsc(x.un) : 'без юзернейма';
         const rows = x.last.map(r => '<div class="pv-r' + ((r[0] < 150 || r[0] > 255) ? ' bad' : '') + '"><b>' + r[0] + ' В</b> · ' + stEsc(String(r[2]).replace(/\s*\(кол\.[^)]*\)/, '')) + ' · ' + pvAgo(r[1]) + (/видал/.test(r[3]) ? ' · <em>' + stEsc(r[3]) + '</em>' : '') + '</div>').join('') || '<div class="pv-r" style="color:#666">показників у журналі немає</div>';
         const vfb = x.admin ? '' : '<button class="pv-b' + (x.vf === 1 ? ' ok' : '') + '" onclick="pvVf(' + i + ',1)">🔵 Надійний</button><button class="pv-b' + (x.vf === 2 ? ' ok' : '') + '" onclick="pvVf(' + i + ',2)">🟢 Надійний</button>';
+        const mr = x.mr, why = !mr ? '' : mr.k === 'cm'
+            ? '<div class="pv-why">💬 Видалений коментар:<q>' + (mr.t ? stEsc(mr.t) : 'текст не збережено') + '</q></div>'
+            : mr.k === 'volt' ? '<div class="pv-why">⚡ Фейковий показник' + (mr.t ? ': <b>' + stEsc(mr.t) + '</b>' : '') + '</div>'
+            : '<div class="pv-why">✋ Замьючено вручну з панелі</div>';
         const clr = '<button class="pv-b bad" onclick="pvClear(' + i + ')">🗑 Журнал</button>';
         const act = vfb + clr + (x.admin ? '' : (x.left > 0
             ? '<div class="pv-muted">🔇 мут: ' + pvLeft(x.left) + '</div><button class="pv-b ok" onclick="pvMute(' + i + ',\'off\')">Зняти мут</button>'
             : '<button class="pv-b" onclick="pvMute(' + i + ',\'day\')">🤐 24 год</button><button class="pv-b" onclick="pvMute(' + i + ',\'week\')">🔇 тиждень</button><button class="pv-b bad" onclick="pvMute(' + i + ',\'forever\')">⛔ назавжди</button>'));
-        return '<div class="pv-card"><div class="pv-top pv-link" onclick="pvOpen(' + i + ')"><b>' + nm + '</b>' + (x.vf ? '<span class="ul-vf">' + window.vfSvg(x.vf, 14) + '</span>' : '') + '<span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + rows + '<div class="pv-act">' + act + '</div></div>';
+        return '<div class="pv-card"><div class="pv-top pv-link" onclick="pvOpen(' + i + ')"><b>' + nm + '</b>' + (x.vf ? '<span class="ul-vf">' + window.vfSvg(x.vf, 14) + '</span>' : '') + '<span>' + un + '</span></div><div class="pv-id">id ' + stEsc(x.id) + (x.n ? ' · показників: ' + x.n : '') + '</div>' + why + rows + '<div class="pv-act">' + act + '</div></div>';
+    };
+    if (window.pvTab !== 'muted') { $g('pVolt').innerHTML = l.map(card).join(''); return; }
+    const G = [['volt', '⚡ За фейковий показник'], ['cm', '💬 За видалений коментар'], ['', '✋ Вручну / причина невідома']];
+    $g('pVolt').innerHTML = G.map(g => {
+        const it = l.map((x, i) => [x, i]).filter(p => (p[0].mr && (p[0].mr.k === 'volt' || p[0].mr.k === 'cm') ? p[0].mr.k : '') === g[0]);
+        return it.length ? '<div class="pv-sec">' + g[1] + ' · ' + it.length + '</div>' + it.map(p => card(p[0], p[1])).join('') : '';
     }).join('');
 }
 window.pvTab = 'all';
 function pvTabs() {
-    $g('pvTabs').innerHTML = [['all', 'Усі'], ['muted', '🔇 Замучені']].map(x => '<button type="button" class="ul-chip' + (window.pvTab === x[0] ? ' on' : '') + '" onclick="pvSetTab(\'' + x[0] + '\')">' + x[1] + '</button>').join('');
+    $g('pvTabs').innerHTML = [['all', 'Усі'], ['muted', '🔇 Замьючені']].map(x => '<button type="button" class="ul-chip' + (window.pvTab === x[0] ? ' on' : '') + '" onclick="pvSetTab(\'' + x[0] + '\')">' + x[1] + '</button>').join('');
 }
 function pvSetTab(t) { window.pvTab = t; pvLoad(); }
 function pvOpen(i) {
@@ -2988,6 +2999,7 @@ function onAppReady() {
     <div class="vm-card">
         <div class="vm-head"><svg class="vm-ico" viewBox="0 2.6 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="M12 17l3.6-5"/><circle cx="12" cy="17" r="1.2"/><path d="M3 20.5h18"/></svg><span>Напруга</span></div>
         <div id="vmStep1">
+            <div class="vm-stat" id="vmStat" style="display:none;"></div>
             <div class="vm-desc">Маєте вольтметр або інший прилад для вимірювання напруги? Поділіться поточним показником: це допоможе іншим оцінити ситуацію в електромережі</div>
             <div class="vm-lbl">Яку напругу показує ваш прилад?</div>
             <div class="vm-disp"><input class="vm-in" id="vmIn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="000" aria-label="Напруга у вольтах"><span class="vm-unit">В</span></div>
@@ -3617,8 +3629,23 @@ function onAppReady() {
         if (!plv() && STREETS.indexOf(last) >= 0) stPick(last); else { VOLT.st = ''; $v('vmSt').value = ''; }
         plvSync();
         vmStep(1);
+        vmStat();
         $v('voltModal').style.display = 'flex';
         setTimeout(function () { try { $v('vmIn').focus(); } catch (e) {} }, 80);
+    }
+    function vmStat() {
+        var el = $v('vmStat'); if (!el) return;
+        if (typeof isAdmin !== 'undefined' && isAdmin) { el.style.display = 'none'; return; }
+        var paint = function () {
+            var lv = window.myVf;
+            if (lv === undefined) { el.style.display = 'none'; return; }
+            el.className = 'vm-stat' + (lv ? ' l' + lv : '');
+            el.innerHTML = 'Ваш статус: <span class="vm-sv">' + window.vfSvg(lv, 16) + '</span>' + (lv ? '<b>Надійний</b>' : '<span>рейтинг довіри ще накопичується.</span>');
+            el.style.display = 'flex';
+        };
+        if (VB.gate && VB.gate.r && typeof VB.gate.r.vf === 'number') window.myVf = VB.gate.r.vf;
+        paint();
+        gasCall({ action: 'vote_get' }).then(function (r) { if (r && r.ok && typeof r.vf === 'number') { window.myVf = r.vf; paint(); } }).catch(function () {});
     }
     function voltClose() {
         $v('voltModal').style.display = 'none';
@@ -3844,7 +3871,7 @@ function onAppReady() {
         if (isAdmin && VB.v) { vbAdminDel(); return; }
         voltFromCapsule();
     }
-    function vbWarm() { gasCall({ action: 'vote_get' }).then(function (r) { if (r && r.ok) VB.gate = { t: Date.now(), r: r }; }).catch(function () {}); }
+    function vbWarm() { gasCall({ action: 'vote_get' }).then(function (r) { if (r && r.ok) { VB.gate = { t: Date.now(), r: r }; if (typeof r.vf === 'number') window.myVf = r.vf; } }).catch(function () {}); }
     function voltFromCapsule() {
         if (VB.opening) return;
         VB.opening = true; clearTimeout(VB.t);
@@ -5491,6 +5518,15 @@ body.no-share .tl-item.active-now .slot-share { display: none; }
 .pv-b { background: rgba(255,255,255,.07); color: #ddd; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pv-b.bad { color: #f87171; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.08); }
 .pv-b.ok { color: #4ade80; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.08); }
+.pv-sec { margin: 14px 2px 8px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: #a1a1aa; text-transform: uppercase; }
+.pv-why { margin: 2px 0 8px; padding: 8px 10px; border-radius: 10px; background: rgba(240,134,125,.08); border: 1px solid rgba(240,134,125,.22); font-size: 13px; line-height: 1.4; color: #e4c2bf; font-weight: 400; }
+.pv-why q { display: block; margin-top: 4px; color: #fff; font-style: italic; quotes: none; word-break: break-word; }
+.pv-why b { color: #fde68a; font-weight: 800; }
+.vm-stat { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 auto 14px; padding: 7px 14px; border-radius: 999px; width: fit-content; max-width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 400; line-height: 1.3; color: #a1a1aa; text-align: center; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.vm-stat b { font-weight: 800; }
+.vm-stat .vm-sv { display: inline-flex; }
+.vm-stat.l1 { background: rgba(47,155,255,.1); border-color: rgba(47,155,255,.32); } .vm-stat.l1 b { color: #6bb6ff; }
+.vm-stat.l2 { background: rgba(52,199,89,.1); border-color: rgba(52,199,89,.32); } .vm-stat.l2 b { color: #5ddc7e; }
 .pv-muted { font-size: 12px; color: #f0867d; font-weight: 700; margin-right: 4px; }
 </style>
 
